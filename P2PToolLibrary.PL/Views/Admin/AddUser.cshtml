@@ -1,0 +1,51 @@
+@model BLL.ViewModels.AdminUserFormViewModel
+@{ ViewData["Title"] = "Add User"; }
+
+<div class="py-5">
+    <div class="container" style="max-width: 720px;">
+        <h1 class="h3 fw-bold mb-4"><i class="fas fa-user-plus text-primary me-2"></i>Add User</h1>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <form method="post" asp-action="AddUser" data-ts-backend="true">
+            @Html.AntiForgeryToken()
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label">Full name</label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <input asp-for="Email" type="email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label">Phone</label>
+                            <input asp-for="Phone" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label">Password</label>
+                            <input asp-for="Password" type="password" class="form-control" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="RoleId" class="form-label">Role</label>
+                            <select asp-for="RoleId" asp-items="ViewBag.Roles" class="form-select"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ZoneId" class="form-label">Zone</label>
+                            <select asp-for="ZoneId" asp-items="ViewBag.Zones" class="form-select"><option value="">—</option></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Create user</button>
+                <a asp-action="Users" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

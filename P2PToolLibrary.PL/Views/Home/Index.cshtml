@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "Share More. Own Less.";
+    var featuredTools = ViewBag.FeaturedTools as List<ToolCardViewModel> ?? new List<ToolCardViewModel>();
+    var categories = ViewBag.Categories as List<ToolCategory> ?? new List<ToolCategory>();
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var dashboardController = role switch
+    {
+        "Admin" => "Admin",
+        "Librarian" => "Library",
+        _ => "Member"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+}
+
+<div class="home-page">
+    <section class="home-hero">
+        <div class="container home-hero-inner">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <span class="hero-eyebrow"><i class="fa-solid fa-circle-check"></i> Your neighborhood tool-sharing community</span>
+                    <h1>Good tools deserve<br /><span>to be shared.</span></h1>
+                    <p class="hero-copy">Borrow what you need from people nearby, or turn the tools you already own into extra income. Simple, local, and more affordable.</p>
+                    <div class="hero-actions">
+                        <a asp-controller="Home" asp-action="Tools" class="btn btn-home-primary">
+                            <i class="fa-solid fa-magnifying-glass"></i> Explore tools
+                        </a>
+                        @if (isAuthenticated)
+                        {
+                            <a asp-controller="@dashboardController" asp-action="Index" class="btn btn-home-secondary">
+                                <i class="fa-solid fa-gauge-high"></i> Go to dashboard
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Home" asp-action="Register" class="btn btn-home-secondary">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Start sharing
+                            </a>
+                        }
+                    </div>
+                    <div class="hero-trust">
+                        <div class="trust-avatars" aria-hidden="true">
+                            <span>Y</span><span>M</span><span>A</span><span><i class="fa-solid fa-plus"></i></span>
+                        </div>
+                        <div><strong>A smarter way to get things done</strong><small>Share locally. Save together.</small></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="hero-visual" aria-label="Illustration of tools available to borrow">
+                        <div class="visual-orbit orbit-one"></div>
+                        <div class="visual-orbit orbit-two"></div>
+                        <div class="visual-main-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+                        <div class="floating-tool floating-drill"><i class="fa-solid fa-screwdriver"></i><span>Power tools</span></div>
+                        <div class="floating-tool floating-garden"><i class="fa-solid fa-leaf"></i><span>Garden tools</span></div>
+                        <div class="floating-tool floating-home"><i class="fa-solid fa-house"></i><span>Home projects</span></div>
+                        <div class="visual-caption"><span class="caption-dot"></span> Tools around you, ready to share</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-bottom-shape"></div>
+    </section>
+
+    <section class="home-stats container" aria-label="ToolShare community statistics">
+        <div class="stat-card">
+            <span class="stat-icon"><i class="fa-solid fa-toolbox"></i></span>
+            <div><strong>@(ViewBag.TotalTools ?? 0)</strong><span>Tools listed</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon"><i class="fa-solid fa-people-group"></i></span>
+            <div><strong>@(ViewBag.TotalUsers ?? 0)</strong><span>Community members</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon"><i class="fa-solid fa-handshake"></i></span>
+            <div><strong>@(ViewBag.TotalBookings ?? 0)</strong><span>Completed rentals</span></div>
+        </div>
+    </section>
+
+    <section class="home-section container" id="categories">
+        <div class="section-heading">
+            <div><span class="section-kicker">FIND WHAT YOU NEED</span><h2>Explore popular categories</h2><p>From quick fixes to weekend projects, find the right tool for the job.</p></div>
+            <a asp-controller="Home" asp-action="Tools" class="section-link">Browse all tools <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="row g-3 category-grid">
+            @if (categories.Any())
+            {
+                @foreach (var category in categories.Take(4))
+                {
+                    <div class="col-6 col-lg-3">
+                        <a asp-controller="Home" asp-action="Tools" asp-route-CategoryId="@category.CategoryId" class="category-card">
+                            <span class="category-icon"><i class="@(string.IsNullOrWhiteSpace(category.Icon) ? "fa-solid fa-toolbox" : category.Icon)"></i></span>
+                            <strong>@category.Name</strong>
+                            <span>Explore tools <i class="fa-solid fa-arrow-right"></i></span>
+                        </a>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="col-6 col-lg-3"><a asp-controller="Home" asp-action="Tools" class="category-card"><span class="category-icon"><i class="fa-solid fa-screwdriver-wrench"></i></span><strong>Power tools</strong><span>Explore tools <i class="fa-solid fa-arrow-right"></i></span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Home" asp-action="Tools" class="category-card"><span class="category-icon"><i class="fa-solid fa-leaf"></i></span><strong>Garden tools</strong><span>Explore tools <i class="fa-solid fa-arrow-right"></i></span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Home" asp-action="Tools" class="category-card"><span class="category-icon"><i class="fa-solid fa-hammer"></i></span><strong>Hand tools</strong><span>Explore tools <i class="fa-solid fa-arrow-right"></i></span></a></div>
+                <div class="col-6 col-lg-3"><a asp-controller="Home" asp-action="Tools" class="category-card"><span class="category-icon"><i class="fa-solid fa-house"></i></span><strong>Home equipment</strong><span>Explore tools <i class="fa-solid fa-arrow-right"></i></span></a></div>
+            }
+        </div>
+    </section>
+
+    <section class="home-section featured-section" id="featured-tools">
+        <div class="container">
+            <div class="section-heading">
+                <div><span class="section-kicker">READY WHEN YOU ARE</span><h2>Tools worth checking out</h2><p>Discover useful tools shared by people in your community.</p></div>
+                <a asp-controller="Home" asp-action="Tools" class="section-link">View all tools <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+            @if (featuredTools.Any())
+            {
+                <div class="row g-4">
+                    @foreach (var tool in featuredTools.Take(4))
+                    {
+                        <div class="col-md-6 col-xl-3">
+                            <article class="tool-home-card h-100">
+                                <div class="tool-card-art">
+                                    <span class="tool-category-pill">@tool.CategoryName</span>
+                                    <i class="@(string.IsNullOrWhiteSpace(tool.CategoryIcon) ? "fa-solid fa-toolbox" : tool.CategoryIcon)"></i>
+                                    <span class="tool-status"><span></span>@tool.Status</span>
+                                </div>
+                                <div class="tool-home-content">
+                                    <div class="tool-location"><i class="fa-solid fa-location-dot"></i> @tool.ZoneName</div>
+                                    <h3>@tool.Name</h3>
+                                    <div class="tool-rating"><span>★</span> @tool.RatingAverage.ToString("0.0") <small>(@tool.ReviewCount reviews)</small></div>
+                                    <div class="tool-price">@tool.PricePerDay.ToString("0.##") <small>EGP / day</small></div>
+                                    <a asp-controller="Home" asp-action="Details" asp-route-id="@tool.ToolId" class="btn btn-tool-details">View details <i class="fa-solid fa-arrow-right"></i></a>
+                                </div>
+                            </article>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="empty-tools">
+                    <i class="fa-solid fa-box-open"></i>
+                    <h3>New tools are on the way</h3>
+                    <p>Check back soon or browse the full catalog.</p>
+                    <a asp-controller="Home" asp-action="Tools" class="btn btn-home-primary">Browse tools</a>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="home-section container" id="how-it-works">
+        <div class="section-heading centered-heading">
+            <div><span class="section-kicker">HOW TOOLSHARE WORKS</span><h2>Three steps. One easier project.</h2><p>Getting the tool you need should be the easiest part.</p></div>
+        </div>
+        <div class="row g-4 steps-row">
+            <div class="col-md-4"><div class="step-card"><span class="step-number">01</span><div class="step-icon"><i class="fa-solid fa-magnifying-glass"></i></div><h3>Find a tool</h3><p>Browse nearby tools, compare details, and choose what works for your project.</p></div></div>
+            <div class="col-md-4"><div class="step-card"><span class="step-number">02</span><div class="step-icon"><i class="fa-solid fa-calendar-check"></i></div><h3>Book and borrow</h3><p>Send a booking request, confirm the details, and arrange a secure handover.</p></div></div>
+            <div class="col-md-4"><div class="step-card"><span class="step-number">03</span><div class="step-icon"><i class="fa-solid fa-arrow-rotate-left"></i></div><h3>Return and review</h3><p>Return the tool when you are done and share your experience with the community.</p></div></div>
+        </div>
+    </section>
+
+    <section class="home-cta container" id="about">
+        <div class="cta-content">
+            <span class="section-kicker">MAKE MORE OF WHAT YOU HAVE</span>
+            <h2>Have a tool sitting on the shelf?</h2>
+            <p>Give it a second life. Share it with someone nearby and earn while helping your community get things done.</p>
+            @if (!isAuthenticated)
+            {
+                <a asp-controller="Home" asp-action="Register" class="btn btn-cta">Join the ToolShare community <i class="fa-solid fa-arrow-right"></i></a>
+            }
+            else
+            {
+                <a asp-controller="@dashboardController" asp-action="Index" class="btn btn-cta">Visit your dashboard <i class="fa-solid fa-arrow-right"></i></a>
+            }
+        </div>
+        <div class="cta-decoration"><i class="fa-solid fa-screwdriver-wrench"></i><span></span><span></span></div>
+    </section>
+</div>

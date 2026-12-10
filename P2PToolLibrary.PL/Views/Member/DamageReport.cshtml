@@ -1,0 +1,32 @@
+@model DAL.Models.Entities.DamageReport
+@{ ViewData["Title"] = "Damage Report"; var comments = (List<DAL.Models.Entities.DamageReportComment>)ViewBag.Comments; }
+<div class="container py-4" style="max-width:800px">
+    <h1 class="h4 mb-3"><i class="fas fa-exclamation-triangle text-danger me-2"></i>Damage report #@Model.DamageReportId</h1>
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+            <span class="badge @(Model.Status == DamageReportStatusEnum.Resolved ? "text-bg-success" : Model.Status == DamageReportStatusEnum.InReview ? "text-bg-warning text-dark" : "text-bg-danger")">@Model.Status</span>
+            <span class="text-muted small">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+        </div>
+        <p>@Model.Description</p>
+        @if (!string.IsNullOrEmpty(Model.PhotoUrl)) { <img src="@Model.PhotoUrl" class="img-fluid rounded mb-2" style="max-height:240px" /> }
+        <div class="text-muted small">Booking #@Model.BookingId • Tool #@Model.ToolId</div>
+    </div></div>
+
+    <div class="card shadow-sm mb-3"><div class="card-body">
+        <h2 class="h6">Discussion</h2>
+        @foreach (var c in comments)
+        {
+            <div class="border-start border-3 border-primary ps-3 mb-2">
+                <div class="small text-muted">@c.User?.FullName • @c.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                <div>@c.Body</div>
+            </div>
+        }
+        @if (!comments.Any()) { <p class="text-muted small">No comments yet — parties and librarian can discuss here.</p> }
+        <form asp-action="DamageComment" asp-route-id="@Model.DamageReportId" method="post" class="d-flex gap-2 mt-2" data-ts-backend="true">
+            @Html.AntiForgeryToken()
+            <input name="body" class="form-control" placeholder="Add a comment…" required />
+            <button class="btn btn-primary text-nowrap">Post</button>
+        </form>
+    </div></div>
+    <a asp-action="Bookings" class="btn btn-outline-secondary btn-sm">Back to bookings</a>
+</div>

@@ -1,0 +1,31 @@
+@{ ViewData["Title"] = "Review Complaints"; var items = (List<ReviewComplaint>)ViewBag.Complaints; var statuses = (string[])ViewBag.Statuses; }
+<div class="container py-4">
+    <h1 class="h4 mb-3"><i class="fas fa-flag me-2"></i>Review complaints</h1>
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-auto"><select name="status" class="form-select"><option value="">Pending</option><option value="All" selected="@(ViewBag.Status == "All")">All</option>@foreach (var s in statuses) { <option value="@s" selected="@(ViewBag.Status == s)">@s</option> }</select></div>
+        <div class="col-auto"><button class="btn btn-primary">Filter</button></div>
+    </form>
+    <div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>Review</th><th>Reporter</th><th>Reason</th><th>Description</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in items)
+        {
+            <tr>
+                <td>@c.Rating?.Rating1/5 — @c.Rating?.Comment</td>
+                <td>@c.ReporterUser?.FullName</td>
+                <td>@c.Reason</td>
+                <td class="small">@c.Description</td>
+                <td><span class="badge @(c.Status == ReviewComplaintStatusEnum.Approved ? "text-bg-success" : c.Status == ReviewComplaintStatusEnum.Rejected ? "text-bg-danger" : "text-bg-warning text-dark")">@c.Status</span></td>
+                <td>
+                    @if (c.Status == ReviewComplaintStatusEnum.Pending)
+                    {
+                        <form asp-action="DecideComplaint" asp-route-id="@c.ReviewComplaintId" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="hideReview" value="true" /><input type="hidden" name="decision" value="Abusive content" /><button class="btn btn-sm btn-outline-danger">Hide review</button></form>
+                        <form asp-action="DecideComplaint" asp-route-id="@c.ReviewComplaintId" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="hideReview" value="false" /><input type="hidden" name="decision" value="Dismissed" /><button class="btn btn-sm btn-outline-secondary">Dismiss</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!items.Any()) { <tr><td colspan="6" class="text-center text-muted py-4">No complaints.</td></tr> }
+        </tbody>
+    </table></div></div>
+</div>

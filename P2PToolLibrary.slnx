@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="P2PToolLibrary.PL/P2PToolLibrary.PL.csproj" />
+  <Project Path="P2PToolLibrary.BLL/P2PToolLibrary.BLL.csproj" />
+  <Project Path="P2PToolLibrary.DAL/P2PToolLibrary.DAL.csproj" />
+</Solution>

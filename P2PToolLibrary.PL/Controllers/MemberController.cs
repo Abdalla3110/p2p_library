@@ -27,6 +27,7 @@ public class MemberController : Controller
     private readonly IDamageReportService _damageReports;
     private readonly IClaimService _claims;
     private readonly ILibrarianService _librarian;
+    private readonly IAdminService _admin;
 
     public MemberController(ILibrarianService librarian, IDisputeService disputes,
         IReservationService reservations, IPromoCodeService promos,
@@ -34,7 +35,7 @@ public class MemberController : Controller
         IReviewService reviews, IUserService users,
         IToolService tools, IToolDocumentService toolDocs,
         ICategoryService categories, IZoneService zones,
-        IDamageReportService damageReports, IClaimService claims)
+        IDamageReportService damageReports, IClaimService claims, IAdminService admin)
     {
         _disputes = disputes;
         _reservations = reservations;
@@ -50,6 +51,7 @@ public class MemberController : Controller
         _damageReports = damageReports;
         _claims = claims;
         _librarian = librarian;
+        _admin = admin;
     }
 
 private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -85,6 +87,7 @@ private async Task LoadToolFormData()
         ViewBag.Categories = new SelectList(await _categories.GetAllAsync(), "CategoryId", "Name");
         ViewBag.Zones = new SelectList(await _zones.GetAllAsync(), "ZoneId", "Name");
         ViewBag.Conditions = new SelectList(new[] { "Excellent", "Good", "Fair" });
+        ViewBag.DepositPercentage = (await _admin.GetSettingsAsync()).DefaultDepositPercentage;
     }
 
     /* ---------------- My Bookings ---------------- */
@@ -217,6 +220,13 @@ public async Task<IActionResult> Profile(ProfileViewModel m, IFormFile? kycIdPho
         {
             ViewBag.Zones = new SelectList(await _zones.GetAllAsync(), "ZoneId", "Name", m.ZoneId);
             return View(m);
+        }
+
+        if (!string.IsNullOrWhiteSpace(kycNationalId)
+            && (kycNationalId.Length != 14 || !kycNationalId.All(char.IsDigit)))
+        {
+            TempData["Error"] = "National ID must be exactly 14 digits.";
+            return RedirectToAction(nameof(Profile));
         }
 
         // KYC document uploads
@@ -370,7 +380,7 @@ public async Task<IActionResult> BookTool(int toolId, DateTime pickupDate, DateT
             "KYC_REQUIRED" => RedirectWithError(back, "You must complete KYC verification before booking tools."),
             "FROZEN" => RedirectWithError(back, "Your account is frozen — you cannot create new bookings."),
             "SUSPENDED" => RedirectWithError(back, "Your account is suspended — you cannot create new bookings."),
-            "START_IN_PAST" => RedirectWithError(back, "The pickup date must be in the future."),
+            "START_IN_PAST" => RedirectWithError(back, "The pickup date cannot be in the past."),
             "RACE" => RedirectWithError(back, "These dates were just taken by another booking. Please choose different dates."),
             _ => RedirectWithError(back, "Could not create the booking."),
         };

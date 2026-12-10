@@ -154,7 +154,7 @@ function getLoc() {
                                 <div class="text-muted small mb-2"><i class="fas fa-map-marker-alt text-primary me-1"></i> @tool.ZoneName • by @tool.OwnerName</div>
                                 <div class="mb-2"><span class="text-warning">@Html.Raw(Stars(tool.RatingAverage))</span> <span class="text-muted small">(@tool.RatingAverage.ToString("0.0") · @tool.ReviewCount reviews)</span></div>
                                 <div class="fw-bold text-primary fs-5">@tool.PricePerDay.ToString("0") EGP/day</div>
-                                <div class="text-muted small">Deposit: 30% of est. value</div>
+                                <div class="text-muted small">Deposit: @(((decimal)ViewBag.DepositPercentage).ToString("0.#"))% of est. value</div>
                             </div>
                             <div class="card-footer bg-white">
                                 <a asp-controller="Home" asp-action="Details" asp-route-id="@tool.ToolId" class="btn btn-primary w-100"><i class="fas fa-calendar-check"></i> View &amp; Book</a>

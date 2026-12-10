@@ -49,7 +49,7 @@ public class ReservationService : IReservationService
 
         if (borrowerId == tool.OwnerUserId) return new BookingResult { Error = "OWN_TOOL" };
         if (to <= from) return new BookingResult { Error = "BAD_DATES" };
-        if (from <= DateOnly.FromDateTime(now)) return new BookingResult { Error = "START_IN_PAST" };
+        if (from < DateOnly.FromDateTime(now)) return new BookingResult { Error = "START_IN_PAST" };
         if (to.DayNumber - from.DayNumber > tool.MaxBorrowDays)
             return new BookingResult { Error = $"MAX_DAYS:{tool.MaxBorrowDays}" };
 

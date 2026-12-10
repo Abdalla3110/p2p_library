@@ -264,7 +264,8 @@ public class UserService : IUserService
         if (target is null) return (false, "NOT_FOUND", null, null);
 
         var allowed = requesterIsAdmin ||
-            (target.Zone?.LibrarianUserId == requesterUserId);
+            target.Zone is null ||
+            (target.Zone.LibrarianUserId == requesterUserId);
         if (!allowed) return (false, "FORBIDDEN", null, null);
 
         string? stored = type switch

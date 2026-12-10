@@ -168,7 +168,7 @@
                         <div class="list-group mb-3">
                             <div class="list-group-item d-flex justify-content-between align-items-center">
                                 <span><i class="fas fa-shield-alt text-primary me-2"></i>Deposit</span>
-                                <strong>30% of estimated value (charged at booking)</strong>
+                                <strong>@(((decimal)ViewBag.DepositPercentage).ToString("0.#"))% of estimated value (charged at booking)</strong>
                             </div>
                             <div class="list-group-item d-flex justify-content-between align-items-center">
                                 <span><i class="fas fa-file-invoice text-primary me-2"></i>Insurance</span>

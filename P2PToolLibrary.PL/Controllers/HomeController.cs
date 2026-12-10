@@ -24,10 +24,11 @@ public class HomeController : Controller
     private readonly IZoneService _zones;
     private readonly IUserService _users;
     private readonly IReportService _reports;
+    private readonly IAdminService _admin;
     private readonly IMemoryCache _cache;
 
     public HomeController(IAuthService auth, IToolService tools, ICategoryService categories,
-        IZoneService zones, IUserService users, IReportService reports, IMemoryCache cache)
+        IZoneService zones, IUserService users, IReportService reports, IAdminService admin, IMemoryCache cache)
     {
         _auth = auth;
         _tools = tools;
@@ -35,6 +36,7 @@ public class HomeController : Controller
         _zones = zones;
         _users = users;
         _reports = reports;
+        _admin = admin;
         _cache = cache;
     }
 
@@ -130,6 +132,7 @@ public async Task<IActionResult> Tools(BrowseToolsViewModel f)
         f.TotalPages = (int)Math.Ceiling(total / (double)pageSize);
         f.Categories = await _categories.GetAllAsync();
         f.Zones = await _zones.GetAllAsync();
+        ViewBag.DepositPercentage = (await _admin.GetSettingsAsync()).DefaultDepositPercentage;
         return View(f);
     }
 
@@ -139,6 +142,7 @@ public async Task<IActionResult> Details(int id)
         var isOwner = uid is not null && int.Parse(uid) == await _tools.GetOwnerUserIdAsync(id);
         var vm = await _tools.GetDetailsViewModelAsync(id, isOwner);
         if (vm is null) return NotFound();
+        ViewBag.DepositPercentage = (await _admin.GetSettingsAsync()).DefaultDepositPercentage;
         return View(vm);
     }
 

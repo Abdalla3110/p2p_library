@@ -73,7 +73,7 @@
                         <div class="col-md-4">
                             <label asp-for="EstimatedValue" class="form-label">Estimated value (EGP)</label>
                             <input asp-for="EstimatedValue" type="number" step="0.01" class="form-control" />
-                            <div class="form-text">Deposit = 30% of this, charged at booking.</div>
+                            <div class="form-text">Deposit = @(((decimal)ViewBag.DepositPercentage).ToString("0.#"))% of this, charged at booking.</div>
                         </div>
                         <div class="col-md-4">
                             <label asp-for="InsurancePercentage" class="form-label">Insurance %</label>

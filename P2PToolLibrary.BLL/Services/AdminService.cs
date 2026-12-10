@@ -159,6 +159,7 @@ public class AdminService : IAdminService
         var user = new User
         {
             UserName = m.Email.Trim().ToLowerInvariant(),
+            LockoutEnabled = true,
             FullName = m.FullName.Trim(),
             Email = m.Email.Trim(),
             Phone = m.Phone,

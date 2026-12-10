@@ -40,6 +40,7 @@ public class AuthService : IAuthService
         var user = new User
         {
             UserName = normalizedEmail,
+            LockoutEnabled = true,
             RoleId = memberRole.Id,
             FullName = fullName.Trim(),
             Email = normalizedEmail,

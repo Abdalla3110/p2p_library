@@ -100,6 +100,7 @@ public static class DatabaseInitializer
                 user = new User
                 {
                     UserName = demo.Email,
+                    LockoutEnabled = true,
                     RoleId = roleIds[demo.Role],
                     FullName = demo.Name,
                     Email = demo.Email,

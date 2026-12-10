@@ -176,6 +176,11 @@ public async Task<IActionResult> Login(LoginViewModel model)
             return View(model);
         }
         var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Too many failed attempts. Please try again in 15 minutes.");
+            return View(model);
+        }
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Invalid email or password.");

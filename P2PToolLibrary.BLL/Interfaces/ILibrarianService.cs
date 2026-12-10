@@ -17,7 +17,7 @@ public class LibraryDashboard
 
 public interface ILibrarianService
 {
-    Task<(bool Ok, string? Error)> PartyScanHandoverAsync(int handoverId, string qrCode, int scannerUserId);
+    Task<(bool Ok, string? Error)> PartyScanHandoverAsync(int handoverId, string qrCode, int scannerUserId, IFormFile? photo);
     Task<(bool Ok, string? Error)> OwnerInspectReturnAsync(int bookingId, int ownerId, bool intact, string? note);
     Task<(bool Ok, string? Error)> VerifyHandoverAsync(int handoverId, string qrCode,
         bool matchesListing, bool accessories, bool noDamage, bool bothPresent,

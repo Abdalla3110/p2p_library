@@ -31,6 +31,23 @@
                 <hr>
                 <h2 class="h6 text-muted">Description</h2>
                 <p>@Model.Description</p>
+                @if (!string.IsNullOrEmpty(Model.DamagePhotoUrl) || !string.IsNullOrEmpty(Model.PickupPhotoUrl) || !string.IsNullOrEmpty(Model.ReturnPhotoUrl))
+                {
+                    <div class="d-flex flex-wrap gap-3 mb-2">
+                        @if (!string.IsNullOrEmpty(Model.DamagePhotoUrl))
+                        {
+                            <figure class="mb-0"><img src="@Model.DamagePhotoUrl" class="img-thumbnail" style="max-width:200px;" alt="Damage photo" /><figcaption class="text-muted small text-center">Damage</figcaption></figure>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.PickupPhotoUrl))
+                        {
+                            <figure class="mb-0"><img src="@Model.PickupPhotoUrl" class="img-thumbnail" style="max-width:200px;" alt="Pickup photo" /><figcaption class="text-muted small text-center">Pickup</figcaption></figure>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.ReturnPhotoUrl))
+                        {
+                            <figure class="mb-0"><img src="@Model.ReturnPhotoUrl" class="img-thumbnail" style="max-width:200px;" alt="Return photo" /><figcaption class="text-muted small text-center">Return</figcaption></figure>
+                        }
+                    </div>
+                }
                 @if (!string.IsNullOrWhiteSpace(Model.ResolutionNotes))
                 {
                     <div class="alert alert-light border"><strong>Resolution:</strong> @Model.Resolution — @Model.ResolutionNotes @(Model.RefundAmount.HasValue ? $"(refund {Model.RefundAmount:0} EGP)" : "")</div>

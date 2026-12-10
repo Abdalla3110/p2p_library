@@ -10,7 +10,6 @@
             <div class="col-md-2"><a asp-action="Audits" class="text-decoration-none"><div class="card shadow-sm"><div class="card-body text-center"><div class="display-6 fw-bold text-warning">@ViewBag.PendingAudits</div><div class="text-muted small">Pending Audits</div></div></div></a></div>
             <div class="col-md-2"><a asp-action="Tools" class="text-decoration-none"><div class="card shadow-sm"><div class="card-body text-center"><div class="display-6 fw-bold text-primary">@ViewBag.PendingTools</div><div class="text-muted small">Tool Approvals</div></div></div></a></div>
             <div class="col-md-2"><a asp-action="Users" class="text-decoration-none"><div class="card shadow-sm"><div class="card-body text-center"><div class="display-6 fw-bold text-info">@ViewBag.PendingKyc</div><div class="text-muted small">KYC Pending</div></div></div></a></div>
-            <div class="col-md-2"><a asp-action="Handovers" class="text-decoration-none"><div class="card shadow-sm"><div class="card-body text-center"><div class="display-6 fw-bold text-success">@ViewBag.TodayHandovers</div><div class="text-muted small">Handovers Today</div></div></div></a></div>
             <div class="col-md-2"><a asp-action="LateReturns" class="text-decoration-none"><div class="card shadow-sm"><div class="card-body text-center"><div class="display-6 fw-bold text-danger">@ViewBag.OpenLateReturns</div><div class="text-muted small">Late Returns</div></div></div></a></div>
         </div>
 
@@ -62,7 +61,6 @@
                     <div class="list-group list-group-flush">
                         <a asp-action="Tools" class="list-group-item list-group-item-action"><i class="fas fa-check-circle text-success me-2"></i>Approve pending tools</a>
                         <a asp-action="Users" class="list-group-item list-group-item-action"><i class="fas fa-id-card text-info me-2"></i>Review KYC submissions</a>
-                        <a asp-action="Handovers" class="list-group-item list-group-item-action"><i class="fas fa-qrcode text-primary me-2"></i>Verify QR handovers</a>
                         <a asp-action="Broadcasts" class="list-group-item list-group-item-action"><i class="fas fa-bullhorn text-warning me-2"></i>Send broadcast</a>
                         <a asp-action="Blacklist" class="list-group-item list-group-item-action"><i class="fas fa-ban text-danger me-2"></i>Blacklist management</a>
                     </div>

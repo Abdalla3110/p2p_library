@@ -84,7 +84,7 @@
                                     }
                                     @if (myId == scanner && h.Status != HandoverStatusEnum.Verified)
                                     {
-                                        <form asp-action="ScanHandover" method="post" class="mt-2" data-ts-backend="true">
+                                        <form asp-action="ScanHandover" method="post" class="mt-2" enctype="multipart/form-data" data-ts-backend="true">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="handoverId" value="@h.HandoverId" />
                                             <input type="hidden" name="bookingId" value="@Model.Booking.BookingId" />
@@ -92,11 +92,25 @@
                                                 <input name="qrCode" class="form-control font-monospace" placeholder="Scan / enter code" required />
                                                 <button class="btn btn-primary"><i class="fas fa-qrcode"></i> Verify</button>
                                             </div>
+                                            <input type="file" name="photo" class="form-control form-control-sm mt-2" accept=".jpg,.jpeg,.png,.webp" />
                                         </form>
                                     }
                                     @if (h.VerifiedAt.HasValue)
                                     {
                                         <div class="text-success small mt-2"><i class="fas fa-check-circle me-1"></i>Verified @h.VerifiedAt.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(h.PickupPhotoUrl) || !string.IsNullOrEmpty(h.ReturnPhotoUrl))
+                                    {
+                                        <div class="d-flex gap-2 mt-2">
+                                            @if (!string.IsNullOrEmpty(h.PickupPhotoUrl))
+                                            {
+                                                <a href="@h.PickupPhotoUrl" target="_blank"><img src="@h.PickupPhotoUrl" class="img-thumbnail" style="width:72px;height:72px;object-fit:cover;" alt="Pickup photo" title="Pickup photo" /></a>
+                                            }
+                                            @if (!string.IsNullOrEmpty(h.ReturnPhotoUrl))
+                                            {
+                                                <a href="@h.ReturnPhotoUrl" target="_blank"><img src="@h.ReturnPhotoUrl" class="img-thumbnail" style="width:72px;height:72px;object-fit:cover;" alt="Return photo" title="Return photo" /></a>
+                                            }
+                                        </div>
                                     }
                                 </div>
                             </div>

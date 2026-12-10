@@ -39,7 +39,6 @@ public class LibraryController : Controller
         ViewBag.PendingAudits = d.PendingAudits;
         ViewBag.PendingTools = d.PendingTools;
         ViewBag.PendingKyc = d.PendingKyc;
-        ViewBag.TodayHandovers = d.TodayHandovers;
         ViewBag.OpenLateReturns = d.OpenLateReturns;
         ViewBag.MyTasks = d.MyTasks;
         ViewBag.RecentDisputes = d.RecentDisputes;
@@ -89,41 +88,6 @@ public class LibraryController : Controller
         await _librarian.ResolveDisputeAsync(id, parsed, notes, refundAmount);
         TempData["Success"] = "Dispute resolved.";
         return RedirectToAction(nameof(Disputes));
-    }
-
-    /* ---------------- Handovers ---------------- */
-
-    public async Task<IActionResult> Handovers()
-    {
-        ViewBag.Handovers = await _librarian.GetHandoversAsync();
-        return View();
-    }
-
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> VerifyHandover(int id, string qrCode,
-        bool matchesListing, bool accessories, bool noDamage, bool bothPresent,
-        IFormFile? pickupPhoto, IFormFile? returnPhoto)
-    {
-        var staffId = CurrentUserId;
-        var (ok, err) = await _librarian.VerifyHandoverAsync(id, qrCode,
-            matchesListing, accessories, noDamage, bothPresent, pickupPhoto, returnPhoto);
-        if (ok)
-        {
-            await _librarian.StampHandoverVerifierAsync(id, staffId);
-            TempData["Success"] = "Handover verified.";
-        }
-        else
-        {
-            TempData["Error"] = err switch
-            {
-                "QR_MISMATCH" => "QR code does not match this handover.",
-                "PHOTO_REQUIRED" => "A photo for this handover type is required to verify.",
-                "BOTH_PRESENT_REQUIRED" => "Both parties must be present to verify a handover.",
-                "CHECKLIST_INCOMPLETE" => "Complete the full checklist — report issues via damage report instead of verifying.",
-                _ => "Handover not found.",
-            };
-        }
-        return RedirectToAction(nameof(Handovers));
     }
 
     /* ---------------- Insurance Claims ---------------- */
@@ -225,6 +189,19 @@ public class LibraryController : Controller
     {
         await _users.ReviewKycAsync(id, approve, CurrentUserId);
         return RedirectToAction(nameof(Users));
+    }
+
+    public async Task<IActionResult> KycReview(int userId)
+    {
+        var user = await _users.GetProfileAsync(userId);
+        if (user is null) return NotFound();
+        var uid = CurrentUserId;
+        var isAdmin = IsAdmin;
+        ViewBag.User = user;
+        ViewBag.HasId = (await _users.GetKycImageAsync(userId, "id", uid, isAdmin)).Ok;
+        ViewBag.HasBack = (await _users.GetKycImageAsync(userId, "back", uid, isAdmin)).Ok;
+        ViewBag.HasSelfie = (await _users.GetKycImageAsync(userId, "selfie", uid, isAdmin)).Ok;
+        return View();
     }
 
     /// <summary>Serves a private KYC image — only the assigned zone librarian or admin.</summary>

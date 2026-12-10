@@ -1,0 +1,76 @@
+@{ var user = (DAL.Models.Entities.User)ViewBag.User; ViewData["Title"] = $"KYC Review — {user.FullName}"; }
+
+<div class="py-5">
+    <div class="container" style="max-width: 1000px;">
+        <a asp-action="Users" class="btn btn-link px-0 text-decoration-none mb-3"><i class="fas fa-arrow-left"></i> Back to users</a>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h1 class="h5 mb-0">KYC Review — @user.FullName</h1>
+                <span class="badge @(user.KycStatus == KycStatusEnum.Approved ? "text-bg-success" : user.KycStatus == KycStatusEnum.Pending ? "text-bg-warning text-dark" : "text-bg-danger") fs-6">@user.KycStatus</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4"><strong>Email:</strong> @user.Email</div>
+                    <div class="col-md-4"><strong>Phone:</strong> @(user.Phone ?? "—")</div>
+                    <div class="col-md-4"><strong>Zone:</strong> @(user.Zone?.Name ?? "—")</div>
+                    <div class="col-md-4"><strong>National ID:</strong> @(user.KycNationalId ?? "—")</div>
+                    <div class="col-md-4"><strong>Joined:</strong> @user.JoinedAt.ToString("yyyy-MM-dd")</div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <h2 class="h6 text-muted">ID card (front)</h2>
+                        @if (ViewBag.HasId == true)
+                        {
+                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "id" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "id" })" class="img-fluid rounded border" alt="ID front" />
+                            </a>
+                        }
+                        else { <div class="text-muted">No image uploaded.</div> }
+                    </div>
+                    <div class="col-md-4">
+                        <h2 class="h6 text-muted">ID card (back)</h2>
+                        @if (ViewBag.HasBack == true)
+                        {
+                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "back" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "back" })" class="img-fluid rounded border" alt="ID back" />
+                            </a>
+                        }
+                        else { <div class="text-muted">No image uploaded.</div> }
+                    </div>
+                    <div class="col-md-4">
+                        <h2 class="h6 text-muted">Selfie</h2>
+                        @if (ViewBag.HasSelfie == true)
+                        {
+                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "selfie" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "selfie" })" class="img-fluid rounded border" alt="Selfie" />
+                            </a>
+                        }
+                        else { <div class="text-muted">No image uploaded.</div> }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (user.KycStatus == KycStatusEnum.Pending)
+        {
+            <div class="d-flex gap-2">
+                <form asp-action="ReviewKyc" asp-route-id="@user.UserId" method="post" data-ts-backend="true">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="approve" value="true" />
+                    <button class="btn btn-success"><i class="fas fa-check"></i> Approve</button>
+                </form>
+                <form asp-action="ReviewKyc" asp-route-id="@user.UserId" method="post" data-ts-backend="true">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="approve" value="false" />
+                    <button class="btn btn-danger"><i class="fas fa-times"></i> Reject</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-light border">This KYC submission was already reviewed.</div>
+        }
+    </div>
+</div>

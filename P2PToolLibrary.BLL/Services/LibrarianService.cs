@@ -20,7 +20,7 @@ public class LibrarianService : ILibrarianService
     /// at return the BORROWER scans the owner's code. Librarian is not involved —
     /// librarian verification remains only as a manual override path.
     /// </summary>
-    public async Task<(bool Ok, string? Error)> PartyScanHandoverAsync(int handoverId, string qrCode, int scannerUserId)
+    public async Task<(bool Ok, string? Error)> PartyScanHandoverAsync(int handoverId, string qrCode, int scannerUserId, IFormFile? photo)
     {
         var h = await _db.Handovers.Include(x => x.Booking).Include(x => x.Tool)
             .FirstOrDefaultAsync(x => x.HandoverId == handoverId);
@@ -43,6 +43,13 @@ public class LibrarianService : ILibrarianService
         h.VerifiedAt = now;
         h.VerifiedByUserId = scannerUserId;
         h.ScannedByRole = h.Type == HandoverTypeEnum.Pickup ? "Owner" : "Borrower";
+
+        var photoUrl = await SaveHandoverPhoto(photo, h.Type == HandoverTypeEnum.Pickup ? "pickup" : "return");
+        if (photoUrl is not null)
+        {
+            if (h.Type == HandoverTypeEnum.Pickup) h.PickupPhotoUrl = photoUrl;
+            else h.ReturnPhotoUrl = photoUrl;
+        }
 
         if (h.Booking is not null)
         {
@@ -176,33 +183,6 @@ public class LibrarianService : ILibrarianService
                     });
                 }
 
-                var pendingRefs = await _db.Referrals
-                    .Where(r => r.ReferredUserId == h.Booking.BorrowerUserId && r.Status == ReferralStatusEnum.Pending)
-                    .ToListAsync();
-                foreach (var r in pendingRefs)
-                {
-                    r.Status = ReferralStatusEnum.Completed;
-                    r.CompletedAt = now;
-                    var referrer = await _db.Users.FindAsync(r.ReferrerUserId);
-                    if (referrer is not null && r.CreditAmount > 0)
-                    {
-                        referrer.WalletBalance += r.CreditAmount;
-                        _db.Transactions.Add(new Transaction
-                        {
-                            UserId = referrer.UserId, BookingId = h.Booking.BookingId,
-                            Type = TransactionTypeEnum.Credit, Amount = r.CreditAmount,
-                            BalanceAfter = referrer.WalletBalance, Status = TransactionStatusEnum.Completed,
-                            Description = $"Referral bonus — user {r.ReferredUserId} completed booking #{h.Booking.BookingId}",
-                            Reference = $"REF-{r.ReferralId}", CreatedAt = now,
-                        });
-                        _db.Notifications.Add(new Notification
-                        {
-                            UserId = referrer.UserId, Type = "Referral", Title = "Referral bonus earned",
-                            Message = $"A user you referred completed their first booking — {r.CreditAmount:0} EGP credited.",
-                            Priority = NotificationPriorityEnum.Normal, CreatedAt = now,
-                        });
-                    }
-                }
             }
             h.Booking.UpdatedAt = now;
         }
@@ -312,7 +292,7 @@ public class LibrarianService : ILibrarianService
     public async Task<List<Dispute>> GetDisputesAsync(string? status)
     {
         var q = _db.Disputes
-            .Include(d => d.Tool).Include(d => d.ReportedByUser)
+            .Include(d => d.Tool).Include(d => d.ReportedByUser).Include(d => d.AgainstUser)
             .Include(d => d.AssignedLibrarianUser)
             .AsQueryable();
         if (!string.IsNullOrEmpty(status) && status != "All"
@@ -455,7 +435,7 @@ public class LibrarianService : ILibrarianService
 
     public async Task ResolveDisputeAsync(int disputeId, DisputeResolutionEnum resolution, string? notes, decimal? refundAmount)
     {
-        var d = await _db.Disputes.Include(x => x.Booking).FirstOrDefaultAsync(x => x.DisputeId == disputeId);
+        var d = await _db.Disputes.Include(x => x.Booking).ThenInclude(b => b.Tool).FirstOrDefaultAsync(x => x.DisputeId == disputeId);
         if (d is null) return;
 
         d.Resolution = resolution;
@@ -537,9 +517,15 @@ public class LibrarianService : ILibrarianService
                 }
             }
 
+            if (d.Booking.Tool is not null)
+                d.Booking.Tool.Status = ToolStatusEnum.Available;
+
             d.Booking.DepositStatus = DepositStatusEnum.Released;
             if (d.Booking.Status == BookingStatusEnum.Disputed)
-                d.Booking.Status = BookingStatusEnum.Cancelled;
+            {
+                d.Booking.Status = BookingStatusEnum.Completed;
+                d.Booking.CompletedAt = now;
+            }
             d.Booking.UpdatedAt = now;
         }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using DAL.Models.Entities;
 using DAL.Models.Entities.Enums;
+using Microsoft.AspNetCore.Http;
 
 namespace BLL.ViewModels;
 
@@ -13,6 +14,8 @@ public class DisputeFormViewModel
 
     [Required, StringLength(2000)]
     public string Description { get; set; } = string.Empty;
+
+    public IFormFile? Photo { get; set; }
 }
 
 public class InsuranceClaimFormViewModel

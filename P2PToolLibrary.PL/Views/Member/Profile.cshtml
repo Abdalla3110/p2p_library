@@ -46,7 +46,7 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">National ID number</label>
-                            <input type="text" name="kycNationalId" class="form-control" pattern="\d{14}" maxlength="14" inputmode="numeric" title="14 digits" />
+                            <input type="text" name="kycNationalId" class="form-control" pattern="^[23]\d{13}$" maxlength="14" inputmode="numeric" title="14 digits starting with 2 or 3" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">ID photo (front)</label>

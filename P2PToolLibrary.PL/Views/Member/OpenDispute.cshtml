@@ -14,7 +14,7 @@
 
         <div class="alert alert-warning"><i class="fas fa-info-circle me-2"></i>A librarian will review your dispute. Provide clear details and evidence.</div>
 
-        <form method="post" asp-action="OpenDispute" data-ts-backend="true">
+        <form method="post" asp-action="OpenDispute" enctype="multipart/form-data" data-ts-backend="true">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="BookingId" />
             <div class="card shadow-sm">
@@ -25,6 +25,10 @@
                             <select asp-for="Type" class="form-select">
                                 @foreach (var t in types) { <option value="@t">@t</option> }
                             </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Evidence photo (optional)</label>
+                            <input type="file" asp-for="Photo" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
                         </div>
                         <div class="col-12">
                             <label asp-for="Description" class="form-label">What happened?</label>

@@ -223,9 +223,9 @@ public async Task<IActionResult> Profile(ProfileViewModel m, IFormFile? kycIdPho
         }
 
         if (!string.IsNullOrWhiteSpace(kycNationalId)
-            && (kycNationalId.Length != 14 || !kycNationalId.All(char.IsDigit)))
+            && !(kycNationalId.Length == 14 && (kycNationalId[0] == '2' || kycNationalId[0] == '3') && kycNationalId.All(char.IsDigit)))
         {
-            TempData["Error"] = "National ID must be exactly 14 digits.";
+            TempData["Error"] = "National ID must be 14 digits starting with 2 or 3.";
             return RedirectToAction(nameof(Profile));
         }
 
@@ -268,20 +268,6 @@ public async Task<IActionResult> Ratings()
         var uid = CurrentUserId;
         ViewBag.Received = await _reviews.GetReceivedAsync(CurrentUserId);
         ViewBag.Given = await _reviews.GetGivenAsync(CurrentUserId);
-        return View();
-    }
-
-    /* ---------------- Referrals ---------------- */
-
-public async Task<IActionResult> Referral()
-    {
-        var uid = CurrentUserId;
-        var me = await _users.GetProfileAsync(uid);
-        ViewBag.Code = me?.ReferralCode;
-        var refs = await _users.GetReferralListAsync(uid);
-        ViewBag.TotalEarned = refs.Sum(r => r.CreditAmount);
-        ViewBag.CompletedCount = refs.Count(r => r.Status == ReferralStatusEnum.Completed);
-        ViewBag.Referrals = refs;
         return View();
     }
 
@@ -567,9 +553,9 @@ public async Task<IActionResult> InspectReturn(int id, bool intact, string? note
     }
 
 [HttpPost, ValidateAntiForgeryToken]
-public async Task<IActionResult> ScanHandover(int handoverId, string qrCode, int bookingId)
+public async Task<IActionResult> ScanHandover(int handoverId, string qrCode, int bookingId, IFormFile? photo)
     {
-        var (ok, err) = await _librarian.PartyScanHandoverAsync(handoverId, qrCode, CurrentUserId);
+        var (ok, err) = await _librarian.PartyScanHandoverAsync(handoverId, qrCode, CurrentUserId, photo);
         TempData[ok ? "Success" : "Error"] = ok ? "Handover verified."
             : err switch
             {
@@ -695,8 +681,9 @@ public async Task<IActionResult> OpenDispute(DisputeFormViewModel m)
             return View(m);
         }
 
+        var photoUrl = await SaveDamagePhoto(m.Photo);
         var dispute = await _disputes.OpenDisputeAsync(
-            m.BookingId, uid, m.Type, m.Description.Trim());
+            m.BookingId, uid, m.Type, m.Description.Trim(), damagePhotoUrl: photoUrl);
 
         TempData["Success"] = $"Dispute #{dispute.DisputeId} opened — a librarian will review it.";
         return RedirectToAction(nameof(MyDisputes));

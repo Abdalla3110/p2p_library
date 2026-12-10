@@ -35,13 +35,9 @@
                                     <td>@u.TrustScore</td>
                                     <td>
                                         <span class="badge @(u.KycStatus == KycStatusEnum.Approved ? "text-bg-success" : u.KycStatus == KycStatusEnum.Pending ? "text-bg-warning text-dark" : "text-bg-danger")">@u.KycStatus</span>
-                                        @if (!string.IsNullOrEmpty(u.KycIdPhotoUrl) || !string.IsNullOrEmpty(u.KycSelfiePhotoUrl))
-                                        {
-                                            <div class="mt-1">
-                                                @if (!string.IsNullOrEmpty(u.KycIdPhotoUrl)) { <a href="@Url.Action("KycImage", new { userId = u.UserId, type = "id" })" target="_blank" class="me-1" title="ID card"><i class="fas fa-id-card"></i></a> }
-                                                @if (!string.IsNullOrEmpty(u.KycSelfiePhotoUrl)) { <a href="@Url.Action("KycImage", new { userId = u.UserId, type = "selfie" })" target="_blank" title="Selfie"><i class="fas fa-camera"></i></a> }
-                                            </div>
-                                        }
+                                        <div class="mt-1">
+                                            <a asp-action="KycReview" asp-route-userId="@u.UserId" class="btn btn-sm btn-outline-primary">Review</a>
+                                        </div>
                                     </td>
                                     <td>@(u.IsActive ? "Yes" : "No")</td>
                                     <td>

@@ -24,7 +24,7 @@ public class DepositService : IDepositService
             lender.WalletBalance += booking.Deposit.Amount;
             _db.Transactions.Add(new Transaction
             {
-                UserId = lender.UserId, BookingId = bookingId, Type = TransactionTypeEnum.Credit,
+                UserId = lender.Id, BookingId = bookingId, Type = TransactionTypeEnum.Credit,
                 Amount = booking.Deposit.Amount, BalanceAfter = lender.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Deposit released — booking #{bookingId}",
@@ -49,7 +49,7 @@ public class DepositService : IDepositService
             borrower.WalletBalance += amount;
             _db.Transactions.Add(new Transaction
             {
-                UserId = borrower.UserId, BookingId = bookingId, Type = TransactionTypeEnum.Refund,
+                UserId = borrower.Id, BookingId = bookingId, Type = TransactionTypeEnum.Refund,
                 Amount = amount, BalanceAfter = borrower.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Deposit refund — booking #{bookingId}",
@@ -76,7 +76,7 @@ public class DepositService : IDepositService
             borrower.WalletBalance += borrowerAmount;
             _db.Transactions.Add(new Transaction
             {
-                UserId = borrower.UserId, BookingId = bookingId, Type = TransactionTypeEnum.Refund,
+                UserId = borrower.Id, BookingId = bookingId, Type = TransactionTypeEnum.Refund,
                 Amount = borrowerAmount, BalanceAfter = borrower.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Deposit split — borrower share, booking #{bookingId}",
@@ -88,7 +88,7 @@ public class DepositService : IDepositService
             lender.WalletBalance += lenderAmount;
             _db.Transactions.Add(new Transaction
             {
-                UserId = lender.UserId, BookingId = bookingId, Type = TransactionTypeEnum.Credit,
+                UserId = lender.Id, BookingId = bookingId, Type = TransactionTypeEnum.Credit,
                 Amount = lenderAmount, BalanceAfter = lender.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Deposit split — lender share, booking #{bookingId}",

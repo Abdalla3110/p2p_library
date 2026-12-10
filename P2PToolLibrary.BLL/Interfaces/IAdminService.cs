@@ -65,7 +65,7 @@ public interface IAdminService
 
     // add user
     Task<bool> EmailExistsAsync(string email);
-    Task<User> CreateUserAsync(AdminUserFormViewModel m);
+    Task<User?> CreateUserAsync(AdminUserFormViewModel m);
 
     // settings
     Task<PlatformSetting> GetSettingsAsync();

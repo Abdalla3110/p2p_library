@@ -10,7 +10,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
             entity.Property(e => e.KycStatus).HasConversion<string>();
             entity.Property(e => e.Tier).HasConversion<string>();
-            entity.HasKey(e => e.UserId).HasName("PK__Users__1788CC4C391143B9");
 
             entity.HasIndex(e => e.Email, "IX_Users_Email");
 
@@ -23,7 +22,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             entity.HasIndex(e => e.Email, "UQ__Users__A9D1053481C0BA0E").IsUnique();
 
             entity.Property(e => e.AvatarUrl).HasMaxLength(500);
-            entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.EmailNotificationsEnabled).HasDefaultValue(true);
             entity.Property(e => e.FullName).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);
@@ -35,7 +33,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 .HasMaxLength(20)
                 .HasDefaultValue(KycStatusEnum.Pending);
             entity.Property(e => e.OnTimeReturnRate).HasColumnType("decimal(5, 2)");
-            entity.Property(e => e.PasswordHash).HasMaxLength(500);
             entity.Property(e => e.Phone).HasMaxLength(50);
             entity.Property(e => e.PushNotificationsEnabled).HasDefaultValue(true);
             entity.Property(e => e.RatingAverage).HasColumnType("decimal(3, 2)");

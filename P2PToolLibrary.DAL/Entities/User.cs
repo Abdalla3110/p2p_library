@@ -2,22 +2,17 @@ using System;
 using System.Collections.Generic;
 
 using DAL.Models.Entities.Enums;
+using Microsoft.AspNetCore.Identity;
 
 namespace DAL.Models.Entities;
 
-public partial class User
+public partial class User : IdentityUser<int>
 {
-    public int UserId { get; set; }
-
     public int RoleId { get; set; }
 
     public string FullName { get; set; } = null!;
 
-    public string Email { get; set; } = null!;
-
     public string? Phone { get; set; }
-
-    public string PasswordHash { get; set; } = null!;
 
     public string? Bio { get; set; }
 

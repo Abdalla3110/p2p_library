@@ -29,15 +29,15 @@
                                 <td><strong>@u.FullName</strong></td>
                                 <td>@u.Email</td>
                                 <td>
-                                    <form asp-action="ChangeRole" asp-route-id="@u.UserId" method="post" class="d-flex gap-1" data-ts-backend="true">
+                                    <form asp-action="ChangeRole" asp-route-id="@u.Id" method="post" class="d-flex gap-1" data-ts-backend="true">
                                         @Html.AntiForgeryToken()
-                                        <select name="roleId" class="form-select form-select-sm" style="width:auto;" @(u.UserId == int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value) ? "disabled" : "")>
+                                        <select name="roleId" class="form-select form-select-sm" style="width:auto;" @(u.Id == int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value) ? "disabled" : "")>
                                             @foreach (var r in roles)
                                             {
-                                                <option value="@r.RoleId" selected="@(u.RoleId == r.RoleId)">@r.Name</option>
+                                                <option value="@r.Id" selected="@(u.RoleId == r.Id)">@r.Name</option>
                                             }
                                         </select>
-                                        @if (u.UserId != int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value))
+                                        @if (u.Id != int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value))
                                         {
                                             <button class="btn btn-sm btn-outline-primary">Set</button>
                                         }
@@ -50,9 +50,9 @@
                                 <td>@(u.IsActive ? "Yes" : "No")</td>
                                 <td>@u.JoinedAt.ToString("yyyy-MM-dd")</td>
                                 <td>
-                                    @if (u.UserId != int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value))
+                                    @if (u.Id != int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value))
                                     {
-                                        <form asp-action="ToggleUserActive" asp-route-id="@u.UserId" method="post" class="d-inline" data-ts-backend="true">
+                                        <form asp-action="ToggleUserActive" asp-route-id="@u.Id" method="post" class="d-inline" data-ts-backend="true">
                                             @Html.AntiForgeryToken()
                                             <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(u.IsActive ? "Deactivate" : "Activate")</button>
                                         </form>

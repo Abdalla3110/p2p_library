@@ -1,27 +1,28 @@
 using System.Security.Cryptography;
-using BLL.Services;
+using BLL.Interfaces;
 using DAL.Data;
 using DAL.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
-using BLL.Interfaces;
 
 namespace BLL.Services;
 
 public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
+    private readonly UserManager<User> _userManager;
 
-    public AuthService(AppDbContext db) => _db = db;
+    public AuthService(AppDbContext db, UserManager<User> userManager)
+    {
+        _db = db;
+        _userManager = userManager;
+    }
 
     public async Task<User?> ValidateCredentialsAsync(string email, string password)
     {
-        var user = await _db.Users
-            .Include(u => u.Role)
-            .FirstOrDefaultAsync(u => u.Email == email);
-
+        var user = await _userManager.FindByEmailAsync(email);
         if (user is null || !user.IsActive) return null;
-        if (!PasswordHasher.Verify(password, user.PasswordHash)) return null;
+        if (!await _userManager.CheckPasswordAsync(user, password)) return null;
         return user;
     }
 
@@ -29,41 +30,48 @@ public class AuthService : IAuthService
     public async Task<string?> RegisterAsync(string fullName, string? phone, string email,
         string password, string? referralCode)
     {
-        var emailExists = await _db.Users.AnyAsync(u => u.Email == email);
-        if (emailExists) return "An account with this email already exists.";
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+        if (await _userManager.FindByEmailAsync(normalizedEmail) is not null)
+            return "An account with this email already exists.";
 
         var memberRole = await _db.Roles.FirstOrDefaultAsync(r => r.Name == "Member");
         if (memberRole is null) return "System roles are not seeded.";
 
         var user = new User
         {
-            RoleId = memberRole.RoleId,
+            UserName = normalizedEmail,
+            RoleId = memberRole.Id,
             FullName = fullName.Trim(),
-            Email = email.Trim().ToLowerInvariant(),
+            Email = normalizedEmail,
             Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim(),
-            PasswordHash = PasswordHasher.Hash(password),
             KycStatus = KycStatusEnum.Pending,
             Tier = MembershipTierEnum.Member,
             TrustScore = 50,
             IsActive = true,
             ReferralCode = await GenerateReferralCodeAsync(fullName),
             JoinedAt = DateTime.UtcNow,
+            EmailConfirmed = true,
             EmailVerificationToken = Guid.NewGuid().ToString("N"),
         };
 
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+        var createResult = await _userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+            return string.Join(" ", createResult.Errors.Select(e => e.Description));
+
+        var roleResult = await _userManager.AddToRoleAsync(user, "Member");
+        if (!roleResult.Succeeded)
+            return string.Join(" ", roleResult.Errors.Select(e => e.Description));
 
         // link referral if the code belongs to an existing user
         if (!string.IsNullOrWhiteSpace(referralCode))
         {
             var referrer = await _db.Users.FirstOrDefaultAsync(u => u.ReferralCode == referralCode.Trim());
-            if (referrer is not null && referrer.UserId != user.UserId)
+            if (referrer is not null && referrer.Id != user.Id)
             {
                 _db.Referrals.Add(new Referral
                 {
-                    ReferrerUserId = referrer.UserId,
-                    ReferredUserId = user.UserId,
+                    ReferrerUserId = referrer.Id,
+                    ReferredUserId = user.Id,
                     ReferralCode = referralCode.Trim(),
                     CreditAmount = 100,
                     Status = ReferralStatusEnum.Pending,
@@ -90,7 +98,7 @@ public class AuthService : IAuthService
 
     public async Task TouchLastActiveAsync(int userId)
     {
-        await _db.Users.Where(u => u.UserId == userId)
+        await _db.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(u => u.LastActiveAt, DateTime.UtcNow));
     }
 

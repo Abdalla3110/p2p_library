@@ -109,6 +109,12 @@ public class AdminController : Controller
         }
 
         var user = await _admin.CreateUserAsync(m);
+        if (user is null)
+        {
+            ModelState.AddModelError("", "Could not create the account.");
+            await LoadAddUserForm();
+            return View(m);
+        }
         TempData["Success"] = $"User {user.FullName} created.";
         return RedirectToAction(nameof(Users));
     }

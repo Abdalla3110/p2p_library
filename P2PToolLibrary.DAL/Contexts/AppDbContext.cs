@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using DAL.Models.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace DAL.Data;
 
-public partial class AppDbContext : DbContext
+public partial class AppDbContext : IdentityDbContext<User, Role, int>
 {
     public AppDbContext()
     {
@@ -60,8 +61,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<ReviewComplaint> ReviewComplaints { get; set; }
 
-    public virtual DbSet<Role> Roles { get; set; }
-
     public virtual DbSet<Tool> Tools { get; set; }
 
     public virtual DbSet<ToolAvailability> ToolAvailabilities { get; set; }
@@ -72,14 +71,13 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Transaction> Transactions { get; set; }
 
-    public virtual DbSet<User> Users { get; set; }
-
     public virtual DbSet<UserSuspension> UserSuspensions { get; set; }
 
     public virtual DbSet<Zone> Zones { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
 }

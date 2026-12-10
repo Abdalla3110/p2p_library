@@ -1,7 +1,8 @@
-using BLL.Services;
+using System;
 using DAL.Data;
 using DAL.Models.Entities;
 using DAL.Models.Entities.Enums;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace PL.Data;
@@ -13,16 +14,23 @@ public static class DatabaseInitializer
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<Role>>();
 
         await db.Database.MigrateAsync();
 
         var roleNames = new[] { "Member", "Librarian", "Admin" };
         foreach (var name in roleNames)
         {
-            if (!await db.Roles.AnyAsync(r => r.Name == name))
-                db.Roles.Add(new Role { Name = name });
+            if (await roleManager.FindByNameAsync(name) is null)
+            {
+                var roleResult = await roleManager.CreateAsync(new Role { Name = name });
+                if (!roleResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to create role {name}: " +
+                        string.Join(" ", roleResult.Errors.Select(e => e.Description)));
+            }
         }
-        await db.SaveChangesAsync();
 
         var zoneNames = new[] { "Nasr City", "Maadi", "Heliopolis", "Dokki", "Zamalek" };
         foreach (var name in zoneNames)
@@ -75,7 +83,7 @@ public static class DatabaseInitializer
         }
 
         var nasrCityId = await db.Zones.Where(z => z.Name == "Nasr City").Select(z => z.ZoneId).SingleAsync();
-        var roleIds = await db.Roles.ToDictionaryAsync(r => r.Name, r => r.RoleId);
+        var roleIds = await db.Roles.ToDictionaryAsync(r => r.Name!, r => r.Id);
 
         var demoUsers = new[]
         {
@@ -86,15 +94,16 @@ public static class DatabaseInitializer
 
         foreach (var demo in demoUsers)
         {
-            var user = await db.Users.FirstOrDefaultAsync(u => u.Email == demo.Email);
+            var user = await userManager.FindByEmailAsync(demo.Email);
             if (user is null)
             {
-                db.Users.Add(new User
+                user = new User
                 {
+                    UserName = demo.Email,
                     RoleId = roleIds[demo.Role],
                     FullName = demo.Name,
                     Email = demo.Email,
-                    PasswordHash = PasswordHasher.Hash(demo.Password),
+                    EmailConfirmed = true,
                     KycStatus = KycStatusEnum.Approved,
                     Tier = demo.Role == "Admin" || demo.Role == "Librarian" ? MembershipTierEnum.Staff : MembershipTierEnum.Member,
                     TrustScore = 80,
@@ -111,22 +120,45 @@ public static class DatabaseInitializer
                     DebtBalance = 0,
                     IsFrozen = false,
                     JoinedAt = DateTime.UtcNow
-                });
+                };
+                var createResult = await userManager.CreateAsync(user, demo.Password);
+                if (!createResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to create demo user {demo.Email}: " +
+                        string.Join(" ", createResult.Errors.Select(e => e.Description)));
+                var roleResult = await userManager.AddToRoleAsync(user, demo.Role);
+                if (!roleResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to assign role {demo.Role} to {demo.Email}: " +
+                        string.Join(" ", roleResult.Errors.Select(e => e.Description)));
             }
             else
             {
-                // Repair the documented demo credentials if an older SQL seed created placeholder hashes.
-                if (!PasswordHasher.Verify(demo.Password, user.PasswordHash))
-                    user.PasswordHash = PasswordHasher.Hash(demo.Password);
                 user.RoleId = roleIds[demo.Role];
                 user.IsActive = true;
+                await db.SaveChangesAsync();
             }
         }
-        await db.SaveChangesAsync();
+
+        // repair loop: no existing row left outside AspNetUserRoles
+        foreach (var demo in demoUsers)
+        {
+            var u = await userManager.FindByEmailAsync(demo.Email);
+            if (u is not null && !await userManager.IsInRoleAsync(u, demo.Role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(u, demo.Role);
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to assign role {demo.Role} to {demo.Email}: " +
+                        string.Join(" ", roleResult.Errors.Select(e => e.Description)));
+                }
+            }
+        }
 
         if (!await db.Tools.AnyAsync())
         {
-            var memberId = await db.Users.Where(u => u.Email == "test@example.com").Select(u => u.UserId).SingleAsync();
+            var memberId = await db.Users.Where(u => u.Email == "test@example.com").Select(u => u.Id).SingleAsync();
             var powerToolsId = await db.ToolCategories.Where(c => c.Name == "Power Tools").Select(c => c.CategoryId).SingleAsync();
             var handToolsId = await db.ToolCategories.Where(c => c.Name == "Hand Tools").Select(c => c.CategoryId).SingleAsync();
             var gardenId = await db.ToolCategories.Where(c => c.Name == "Garden").Select(c => c.CategoryId).SingleAsync();

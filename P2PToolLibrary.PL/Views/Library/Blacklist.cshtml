@@ -16,7 +16,7 @@
                         <label class="form-label">User</label>
                         <select name="userId" class="form-select" required>
                             <option value="">Choose…</option>
-                            @foreach (var u in users) { <option value="@u.UserId">@u.FullName</option> }
+                            @foreach (var u in users) { <option value="@u.Id">@u.FullName</option> }
                         </select>
                     </div>
                     <div class="col-md-2">

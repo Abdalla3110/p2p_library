@@ -45,7 +45,7 @@ public class ClaimService : IClaimService
 
         var librarianId = booking.Tool?.Zone?.LibrarianUserId
             ?? await _db.Users.Where(u => u.Role!.Name == "Librarian" && u.IsActive)
-                .Select(u => (int?)u.UserId).FirstOrDefaultAsync();
+                .Select(u => (int?)u.Id).FirstOrDefaultAsync();
         if (librarianId.HasValue)
         {
             claim.AssignedLibrarianUserId = librarianId;

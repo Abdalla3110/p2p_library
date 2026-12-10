@@ -36,7 +36,7 @@
                                     <td>
                                         <span class="badge @(u.KycStatus == KycStatusEnum.Approved ? "text-bg-success" : u.KycStatus == KycStatusEnum.Pending ? "text-bg-warning text-dark" : "text-bg-danger")">@u.KycStatus</span>
                                         <div class="mt-1">
-                                            <a asp-action="KycReview" asp-route-userId="@u.UserId" class="btn btn-sm btn-outline-primary">Review</a>
+                                            <a asp-action="KycReview" asp-route-userId="@u.Id" class="btn btn-sm btn-outline-primary">Review</a>
                                         </div>
                                     </td>
                                     <td>@(u.IsActive ? "Yes" : "No")</td>
@@ -44,11 +44,11 @@
                                         @if (u.KycStatus == KycStatusEnum.Pending)
                                         {
                                             <div class="btn-group btn-group-sm">
-                                                <form asp-action="ReviewKyc" asp-route-id="@u.UserId" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="true" /><button class="btn btn-outline-success">Verify</button></form>
-                                                <form asp-action="ReviewKyc" asp-route-id="@u.UserId" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="false" /><button class="btn btn-outline-danger">Reject</button></form>
+                                                <form asp-action="ReviewKyc" asp-route-id="@u.Id" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="true" /><button class="btn btn-outline-success">Verify</button></form>
+                                                <form asp-action="ReviewKyc" asp-route-id="@u.Id" method="post" class="d-inline" data-ts-backend="true">@Html.AntiForgeryToken()<input type="hidden" name="approve" value="false" /><button class="btn btn-outline-danger">Reject</button></form>
                                             </div>
                                         }
-                                        else { <a asp-controller="Home" asp-action="PublicProfile" asp-route-id="@u.UserId" class="btn btn-sm btn-outline-primary">Profile</a> }
+                                        else { <a asp-controller="Home" asp-action="PublicProfile" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Profile</a> }
                                     </td>
                                 </tr>
                             }

@@ -1,5 +1,7 @@
 using System;
 using DAL.Data;
+using DAL.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,9 +66,24 @@ builder.Services.AddHostedService<BLL.Jobs.BookingLifecycleJob>();
 builder.Services.AddHostedService<BLL.Jobs.DebtEscalationJob>();
 builder.Services.AddHostedService<BLL.Jobs.LateReturnJob>();
 
-builder.Services
-    .AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+builder.Services.AddIdentityCore<User>(o =>
+{
+    o.User.RequireUniqueEmail = true;
+    o.Password.RequiredLength = 6;
+    o.Password.RequireNonAlphanumeric = true;
+    o.Password.RequireDigit = true;
+    o.Password.RequireUppercase = true;
+    o.Password.RequireLowercase = true;
+    o.Lockout.MaxFailedAccessAttempts = 5;
+    o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+})
+.AddRoles<Role>()
+.AddEntityFrameworkStores<AppDbContext>()
+.AddSignInManager()
+.AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
+    .AddCookie(IdentityConstants.ApplicationScheme, options =>
     {
         options.LoginPath = "/Home/Login";
         options.AccessDeniedPath = "/Home/Login";

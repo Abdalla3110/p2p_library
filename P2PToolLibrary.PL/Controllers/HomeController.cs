@@ -1,23 +1,18 @@
 using DAL.Data;
 using DAL.Models.Entities;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using BLL.ViewModels;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using BLL.Interfaces;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace PL.Controllers;
 
 public class HomeController : Controller
 {
-    private const int MaxAttempts = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
     private readonly IAuthService _auth;
     private readonly IToolService _tools;
     private readonly ICategoryService _categories;
@@ -25,10 +20,12 @@ public class HomeController : Controller
     private readonly IUserService _users;
     private readonly IReportService _reports;
     private readonly IAdminService _admin;
-    private readonly IMemoryCache _cache;
+    private readonly SignInManager<User> _signInManager;
+    private readonly UserManager<User> _userManager;
 
     public HomeController(IAuthService auth, IToolService tools, ICategoryService categories,
-        IZoneService zones, IUserService users, IReportService reports, IAdminService admin, IMemoryCache cache)
+        IZoneService zones, IUserService users, IReportService reports, IAdminService admin,
+        SignInManager<User> signInManager, UserManager<User> userManager)
     {
         _auth = auth;
         _tools = tools;
@@ -37,7 +34,8 @@ public class HomeController : Controller
         _users = users;
         _reports = reports;
         _admin = admin;
-        _cache = cache;
+        _signInManager = signInManager;
+        _userManager = userManager;
     }
 
 public async Task<IActionResult> Index()
@@ -171,42 +169,27 @@ public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
 
-        if (IsLockedOut(model.Email))
+        var user = await _userManager.FindByEmailAsync(model.Email);
+        if (user is null || !user.IsActive)
         {
-            ModelState.AddModelError(string.Empty, "Too many failed attempts. Please try again in 15 minutes.");
+            ModelState.AddModelError(string.Empty, "Invalid email or password.");
             return View(model);
         }
-
-        var user = await _auth.ValidateCredentialsAsync(model.Email, model.Password);
-        if (user is null)
+        var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        if (!result.Succeeded)
         {
-            RecordFailure(model.Email);
             ModelState.AddModelError(string.Empty, "Invalid email or password.");
             return View(model);
         }
 
-        ClearAttempts(model.Email);
-
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new Claim(ClaimTypes.Name, user.FullName),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role?.Name ?? "Member"),
-        };
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-        await HttpContext.SignInAsync(
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = model.RememberMe });
-
-        await _auth.TouchLastActiveAsync(user.UserId);
+        await _auth.TouchLastActiveAsync(user.Id);
 
         if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return LocalRedirect(model.ReturnUrl);
 
         // role-based landing
-        var roleName = user.Role?.Name ?? "Member";
+        var roles = await _userManager.GetRolesAsync(user);
+        var roleName = roles.FirstOrDefault() ?? "Member";
         return roleName switch
         {
             "Admin" => RedirectToAction("Index", "Admin"),
@@ -298,7 +281,13 @@ public async Task<IActionResult> ResetPassword(ResetPasswordViewModel m)
             ModelState.AddModelError(string.Empty, "Invalid or expired reset link.");
             return View(m);
         }
-        user.PasswordHash = BLL.Services.PasswordHasher.Hash(m.Password);
+        var identityToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var resetResult = await _userManager.ResetPasswordAsync(user, identityToken, m.Password);
+        if (!resetResult.Succeeded)
+        {
+            foreach (var e in resetResult.Errors) ModelState.AddModelError("", e.Description);
+            return View(m);
+        }
         user.PasswordResetToken = null;
         user.PasswordResetExpiresAt = null;
         await _auth.SaveUserAsync(user);
@@ -324,25 +313,8 @@ public async Task<IActionResult> VerifyEmail(string token)
 [HttpPost, ValidateAntiForgeryToken]
 public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await _signInManager.SignOutAsync();
         TempData.Clear();
         return RedirectToAction(nameof(Login));
     }
-
-private string AttemptKey(string email) => $"login-attempts:{email.ToLowerInvariant()}";
-
-private bool IsLockedOut(string email)
-    {
-        var key = AttemptKey(email);
-        return _cache.TryGetValue(key, out int attempts) && attempts >= MaxAttempts;
-    }
-
-private void RecordFailure(string email)
-    {
-        var key = AttemptKey(email);
-        var attempts = _cache.TryGetValue(key, out int a) ? a + 1 : 1;
-        _cache.Set(key, attempts, LockoutDuration);
-    }
-
-private void ClearAttempts(string email) => _cache.Remove(AttemptKey(email));
 }

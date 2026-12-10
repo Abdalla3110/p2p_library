@@ -10,7 +10,7 @@
                     <div class="card shadow-sm h-100">
                         <div class="card-body">
                             <h2 class="h5">@r.Name</h2>
-                            <div class="display-6 fw-bold text-primary">@counts.GetValueOrDefault(r.RoleId)</div>
+                            <div class="display-6 fw-bold text-primary">@counts.GetValueOrDefault(r.Id)</div>
                             <div class="text-muted small">users</div>
                             <div class="text-muted small mt-2">
                                 @(r.Name switch

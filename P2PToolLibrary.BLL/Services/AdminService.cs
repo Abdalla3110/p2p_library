@@ -2,6 +2,7 @@ using BLL.Interfaces;
 using DAL.Data;
 using DAL.Models.Entities;
 using BLL.ViewModels;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace BLL.Services;
@@ -9,7 +10,15 @@ namespace BLL.Services;
 public class AdminService : IAdminService
 {
     private readonly AppDbContext _db;
-    public AdminService(AppDbContext db) => _db = db;
+    private readonly UserManager<User> _userManager;
+    private readonly RoleManager<Role> _roleManager;
+
+    public AdminService(AppDbContext db, UserManager<User> userManager, RoleManager<Role> roleManager)
+    {
+        _db = db;
+        _userManager = userManager;
+        _roleManager = roleManager;
+    }
 
     private async Task LogAsync(int? userId, string action, string entityType, string? entityId, string? details, string? ip)
     {
@@ -70,7 +79,7 @@ public class AdminService : IAdminService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
-            q = q.Where(u => u.FullName.Contains(s) || u.Email.Contains(s));
+            q = q.Where(u => u.FullName.Contains(s) || (u.Email != null && u.Email.Contains(s)));
         }
         return new AdminUsersPage
         {
@@ -82,16 +91,45 @@ public class AdminService : IAdminService
     public async Task ChangeRoleAsync(int userId, int roleId, int actorUserId, string? ip)
     {
         var u = await _db.Users.FindAsync(userId);
-        if (u is null || u.UserId == actorUserId) return;
-        u.RoleId = roleId;
-        await _db.SaveChangesAsync();
-        await LogAsync(actorUserId, "Update", "User", userId.ToString(), $"role -> {roleId}", ip);
+        if (u is null || u.Id == actorUserId) return;
+
+        var newRole = await _roleManager.FindByIdAsync(roleId.ToString());
+        if (newRole is null) return;
+
+        var oldRole = await _roleManager.FindByIdAsync(u.RoleId.ToString());
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            if (!await _userManager.IsInRoleAsync(u, newRole.Name!))
+            {
+                var addResult = await _userManager.AddToRoleAsync(u, newRole.Name!);
+                if (!addResult.Succeeded) { await tx.RollbackAsync(); return; }
+            }
+
+            if (oldRole is not null && oldRole.Name != newRole.Name
+                && await _userManager.IsInRoleAsync(u, oldRole.Name!))
+            {
+                var removeResult = await _userManager.RemoveFromRoleAsync(u, oldRole.Name!);
+                if (!removeResult.Succeeded) { await tx.RollbackAsync(); return; }
+            }
+
+            u.RoleId = roleId;
+            await _db.SaveChangesAsync();
+            await LogAsync(actorUserId, "Update", "User", userId.ToString(), $"role -> {newRole.Name}", ip);
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task ToggleUserActiveAsync(int userId, int actorUserId, string? ip)
     {
         var u = await _db.Users.FindAsync(userId);
-        if (u is null || u.UserId == actorUserId) return;
+        if (u is null || u.Id == actorUserId) return;
         u.IsActive = !u.IsActive;
         await _db.SaveChangesAsync();
         await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
@@ -113,14 +151,17 @@ public class AdminService : IAdminService
     public async Task<bool> EmailExistsAsync(string email) =>
         await _db.Users.AnyAsync(u => u.Email == email);
 
-    public async Task<User> CreateUserAsync(AdminUserFormViewModel m)
+    public async Task<User?> CreateUserAsync(AdminUserFormViewModel m)
     {
+        var role = await _roleManager.FindByIdAsync(m.RoleId.ToString());
+        if (role is null) return null;
+
         var user = new User
         {
+            UserName = m.Email.Trim().ToLowerInvariant(),
             FullName = m.FullName.Trim(),
             Email = m.Email.Trim(),
             Phone = m.Phone,
-            PasswordHash = PasswordHasher.Hash(m.Password),
             RoleId = m.RoleId,
             ZoneId = m.ZoneId,
             KycStatus = KycStatusEnum.Pending,
@@ -133,9 +174,21 @@ public class AdminService : IAdminService
             JoinedAt = DateTime.UtcNow,
             IsActive = true,
             IsVerified = false,
+            EmailConfirmed = true,
         };
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+
+        var result = await _userManager.CreateAsync(user, m.Password);
+        if (!result.Succeeded) return null;
+
+        var roleResult = await _userManager.AddToRoleAsync(user, role.Name!);
+        if (!roleResult.Succeeded)
+        {
+            var deleteResult = await _userManager.DeleteAsync(user);
+            if (!deleteResult.Succeeded)
+                throw new InvalidOperationException(
+                    "Role assignment failed and the created user could not be deleted.");
+            return null;
+        }
         return user;
     }
 
@@ -197,7 +250,7 @@ public class AdminService : IAdminService
         {
             Logs = await q.OrderByDescending(a => a.CreatedAt).Take(300).ToListAsync(),
             Users = await _db.Users.OrderBy(u => u.FullName)
-                .Select(u => new User { UserId = u.UserId, FullName = u.FullName }).ToListAsync(),
+                .Select(u => new User { Id = u.Id, FullName = u.FullName }).ToListAsync(),
         };
     }
 

@@ -1,3 +1,4 @@
+// CHANGED: replaced token-based email verification/reset columns with OTP columns (EmailOtp*).
 using System;
 using System.Collections.Generic;
 
@@ -142,8 +143,15 @@ public partial class User : IdentityUser<int>
 
     public virtual ICollection<Zone> Zones { get; set; } = new List<Zone>();
 
-    public string? PasswordResetToken { get; set; }
-    public DateTime? PasswordResetExpiresAt { get; set; }
-    public string? EmailVerificationToken { get; set; }
     public DateTime? EmailVerifiedAt { get; set; }
+
+    public string? EmailOtpHash { get; set; }
+
+    public DateTime? EmailOtpExpiresAt { get; set; }
+
+    public string? EmailOtpPurpose { get; set; }
+
+    public int EmailOtpAttempts { get; set; }
+
+    public DateTime? EmailOtpLastSentAt { get; set; }
 }

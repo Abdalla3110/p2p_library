@@ -1,4 +1,4 @@
-// CHANGED: RegisterAsync normalises Egyptian mobile to E.164, validates format, and enforces phone uniqueness.
+// CHANGED: RegisterAsync returns RegisterResult, creates unconfirmed users, issues OTP before referral linking; token methods removed.
 using System.Security.Cryptography;
 using BLL.Helpers;
 using BLL.Interfaces;
@@ -13,11 +13,13 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
     private readonly UserManager<User> _userManager;
+    private readonly IEmailOtpService _otp;
 
-    public AuthService(AppDbContext db, UserManager<User> userManager)
+    public AuthService(AppDbContext db, UserManager<User> userManager, IEmailOtpService otp)
     {
         _db = db;
         _userManager = userManager;
+        _otp = otp;
     }
 
     public async Task<User?> ValidateCredentialsAsync(string email, string password)
@@ -28,23 +30,23 @@ public class AuthService : IAuthService
         return user;
     }
 
-    /// <summary>Returns null on success, or an error message.</summary>
-    public async Task<string?> RegisterAsync(string fullName, string? phone, string email,
+    /// <summary>Returns a RegisterResult; Success=false only when the account itself could not be created.</summary>
+    public async Task<RegisterResult> RegisterAsync(string fullName, string? phone, string email,
         string password, string? referralCode)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
         if (await _userManager.FindByEmailAsync(normalizedEmail) is not null)
-            return "An account with this email already exists.";
+            return new RegisterResult { Error = "An account with this email already exists." };
 
         var normalizedPhone = PhoneNumber.Normalize(phone);
         if (!string.IsNullOrWhiteSpace(phone) && normalizedPhone is null)
-            return "Enter a valid Egyptian mobile number, like 01012345678.";
+            return new RegisterResult { Error = "Enter a valid Egyptian mobile number, like 01012345678." };
         if (normalizedPhone is not null &&
             await _db.Users.AnyAsync(u => u.Phone == normalizedPhone))
-            return "This phone number is already registered to another account.";
+            return new RegisterResult { Error = "This phone number is already registered to another account." };
 
         var memberRole = await _db.Roles.FirstOrDefaultAsync(r => r.Name == "Member");
-        if (memberRole is null) return "System roles are not seeded.";
+        if (memberRole is null) return new RegisterResult { Error = "System roles are not seeded." };
 
         var user = new User
         {
@@ -60,13 +62,12 @@ public class AuthService : IAuthService
             IsActive = true,
             ReferralCode = await GenerateReferralCodeAsync(fullName),
             JoinedAt = DateTime.UtcNow,
-            EmailConfirmed = true,
-            EmailVerificationToken = Guid.NewGuid().ToString("N"),
+            EmailConfirmed = false,
         };
 
         var createResult = await _userManager.CreateAsync(user, password);
         if (!createResult.Succeeded)
-            return string.Join(" ", createResult.Errors.Select(e => e.Description));
+            return new RegisterResult { Error = string.Join(" ", createResult.Errors.Select(e => e.Description)) };
 
         var roleResult = await _userManager.AddToRoleAsync(user, "Member");
         if (!roleResult.Succeeded)
@@ -77,8 +78,12 @@ public class AuthService : IAuthService
                     $"Role assignment failed for {normalizedEmail} and the orphaned account could not be deleted. " +
                     $"Role error: {string.Join(" ", roleResult.Errors.Select(e => e.Description))}. " +
                     $"Delete error: {string.Join(" ", deleteResult.Errors.Select(e => e.Description))}.");
-            return string.Join(" ", roleResult.Errors.Select(e => e.Description));
+            return new RegisterResult { Error = string.Join(" ", roleResult.Errors.Select(e => e.Description)) };
         }
+
+        // issue the confirmation code before referral linking — the account is
+        // already in a valid state before any referral is recorded
+        var issue = await _otp.IssueAsync(user, "confirm");
 
         // link referral if the code belongs to an existing user
         if (!string.IsNullOrWhiteSpace(referralCode))
@@ -99,20 +104,15 @@ public class AuthService : IAuthService
             }
         }
 
-        return null;
+        return new RegisterResult
+        {
+            Success = true,
+            ConfirmationEmailSent = issue == OtpIssueResult.Sent,
+        };
     }
 
     public async Task<User?> FindByEmailAsync(string email)
         => await _db.Users.FirstOrDefaultAsync(u => u.Email == email.Trim().ToLowerInvariant());
-
-    public async Task<User?> FindByResetTokenAsync(string token)
-        => await _db.Users.FirstOrDefaultAsync(u =>
-            u.PasswordResetToken == token && u.PasswordResetExpiresAt > DateTime.UtcNow);
-
-    public async Task<User?> FindByEmailVerificationTokenAsync(string token)
-        => await _db.Users.FirstOrDefaultAsync(u => u.EmailVerificationToken == token);
-
-    public async Task SaveUserAsync(User user) => await _db.SaveChangesAsync();
 
     public async Task TouchLastActiveAsync(int userId)
     {

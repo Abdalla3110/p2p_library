@@ -1,0 +1,68 @@
+@model BLL.ViewModels.ConfirmEmailViewModel
+@{ ViewData["Title"] = "Confirm Email"; Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm Email — ToolShare</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0d6efd22, #6610f322); min-height: 100vh; display: flex; align-items: center; }
+        .auth-card { max-width: 440px; margin: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card shadow auth-card">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <a href="/" class="text-decoration-none"><i class="fas fa-tools fa-2x text-primary"></i><span class="h4 fw-bold text-dark ms-2">ToolShare</span></a>
+                    <h5 class="mt-3 text-muted">Confirm your email</h5>
+                </div>
+                <p class="text-muted small">We sent a 6-digit code to your email. Enter it below to activate your account.</p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                @if (TempData["Success"] is string ok)
+                {
+                    <div class="alert alert-success py-2">@ok</div>
+                }
+                @if (TempData["Error"] is string err)
+                {
+                    <div class="alert alert-warning py-2">@err</div>
+                }
+                @if (ViewBag.SendFailed == true)
+                {
+                    <div class="alert alert-warning py-2">We could not send the code to your email. Use Resend below to try again.</div>
+                }
+
+                <form method="post" asp-action="ConfirmEmail" data-ts-backend="true">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label asp-for="Code" class="form-label">Verification code</label>
+                        <input asp-for="Code" class="form-control text-center" style="letter-spacing:.5rem;font-size:1.25rem;"
+                               inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-check"></i> Confirm</button>
+                </form>
+
+                <form method="post" asp-action="ResendConfirmationCode" data-ts-backend="true" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-secondary w-100"><i class="fas fa-redo"></i> Resend code</button>
+                </form>
+
+                <hr>
+                <div class="text-center">
+                    <a asp-action="Login" class="small text-decoration-none">← Back to login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@4.0.0/dist/jquery.validate.unobtrusive.min.js"></script>
+</body>
+</html>

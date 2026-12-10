@@ -1,4 +1,4 @@
-// CHANGED: filtered unique index on Phone so duplicate mobile numbers are rejected at the database level.
+// CHANGED: filtered unique index on Phone; EmailOtp* column configuration for the OTP flow.
 using DAL.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -27,6 +27,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                   .HasFilter("[Phone] IS NOT NULL");
 
             entity.Property(e => e.AvatarUrl).HasMaxLength(500);
+            entity.Property(e => e.EmailOtpAttempts).HasDefaultValue(0);
+            entity.Property(e => e.EmailOtpHash).HasMaxLength(500);
+            entity.Property(e => e.EmailOtpPurpose).HasMaxLength(20);
             entity.Property(e => e.EmailNotificationsEnabled).HasDefaultValue(true);
             entity.Property(e => e.FullName).HasMaxLength(200);
             entity.Property(e => e.IsActive).HasDefaultValue(true);

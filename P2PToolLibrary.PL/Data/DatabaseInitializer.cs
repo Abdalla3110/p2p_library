@@ -133,34 +133,45 @@ public static class DatabaseInitializer
                         $"Failed to assign role {demo.Role} to {demo.Email}: " +
                         string.Join(" ", roleResult.Errors.Select(e => e.Description)));
             }
-            else
-            {
-                user.RoleId = roleIds[demo.Role];
-                user.IsActive = true;
-                await db.SaveChangesAsync();
-            }
         }
 
-        // repair loop: every demo user ends with exactly the expected role in AspNetUserRoles
+        // repair loop: sync Identity membership to the user's own RoleId (or the demo role
+        // as fallback). An admin's deliberate role change survives restarts; IsActive is
+        // never touched by the seeder.
         foreach (var demo in demoUsers)
         {
             var u = await userManager.FindByEmailAsync(demo.Email);
             if (u is null) continue;
 
+            string expected;
+            var roleById = await roleManager.FindByIdAsync(u.RoleId.ToString());
+            if (roleById?.Name is { } roleName)
+            {
+                expected = roleName;
+            }
+            else
+            {
+                if (await roleManager.FindByNameAsync(demo.Role) is null)
+                    throw new InvalidOperationException(
+                        $"Cannot repair {demo.Email}: RoleId {u.RoleId} has no matching role " +
+                        $"and fallback role '{demo.Role}' does not exist.");
+                expected = demo.Role;
+            }
+
             var currentRoles = await userManager.GetRolesAsync(u);
             var changed = false;
 
-            if (!currentRoles.Contains(demo.Role))
+            if (!currentRoles.Contains(expected))
             {
-                var addResult = await userManager.AddToRoleAsync(u, demo.Role);
+                var addResult = await userManager.AddToRoleAsync(u, expected);
                 if (!addResult.Succeeded)
                     throw new InvalidOperationException(
-                        $"Failed to assign role {demo.Role} to {demo.Email}: " +
+                        $"Failed to assign role {expected} to {demo.Email}: " +
                         string.Join(" ", addResult.Errors.Select(e => e.Description)));
                 changed = true;
             }
 
-            foreach (var stale in currentRoles.Where(r => r != demo.Role).ToList())
+            foreach (var stale in currentRoles.Where(r => r != expected).ToList())
             {
                 var removeResult = await userManager.RemoveFromRoleAsync(u, stale);
                 if (!removeResult.Succeeded)

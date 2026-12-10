@@ -96,8 +96,6 @@ public class AdminService : IAdminService
         var newRole = await _roleManager.FindByIdAsync(roleId.ToString());
         if (newRole is null) return;
 
-        var oldRole = await _roleManager.FindByIdAsync(u.RoleId.ToString());
-
         await using var tx = await _db.Database.BeginTransactionAsync();
         try
         {
@@ -107,10 +105,11 @@ public class AdminService : IAdminService
                 if (!addResult.Succeeded) { await tx.RollbackAsync(); return; }
             }
 
-            if (oldRole is not null && oldRole.Name != newRole.Name
-                && await _userManager.IsInRoleAsync(u, oldRole.Name!))
+            // remove every held role except the new one — not just the RoleId match
+            var currentRoles = await _userManager.GetRolesAsync(u);
+            foreach (var stale in currentRoles.Where(r => r != newRole.Name).ToList())
             {
-                var removeResult = await _userManager.RemoveFromRoleAsync(u, oldRole.Name!);
+                var removeResult = await _userManager.RemoveFromRoleAsync(u, stale);
                 if (!removeResult.Succeeded) { await tx.RollbackAsync(); return; }
             }
 
@@ -132,14 +131,22 @@ public class AdminService : IAdminService
     {
         var u = await _db.Users.FindAsync(userId);
         if (u is null || u.Id == actorUserId) return;
-        u.IsActive = !u.IsActive;
-        await _db.SaveChangesAsync();
-        await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
-        var stampResult = await _userManager.UpdateSecurityStampAsync(u);
-        if (!stampResult.Succeeded)
-            throw new InvalidOperationException(
-                $"Failed to update security stamp for user {userId}: " +
-                string.Join(" ", stampResult.Errors.Select(e => e.Description)));
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            u.IsActive = !u.IsActive;
+            await _db.SaveChangesAsync();
+            await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
+            var stampResult = await _userManager.UpdateSecurityStampAsync(u);
+            if (!stampResult.Succeeded) { await tx.RollbackAsync(); return; }
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     /* ---------------- Roles ---------------- */

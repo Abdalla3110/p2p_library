@@ -1,5 +1,4 @@
 @model BLL.ViewModels.LoginViewModel
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
 @{ ViewData["Title"] = "Login"; Layout = null; }
 <!DOCTYPE html>
 <html lang="en">
@@ -27,13 +26,12 @@
                 {
                     <div class="alert alert-success py-2">@ok</div>
                 }
-                @if (Env.IsDevelopment() && TempData["DevResetLink"] is string rl)
+                @if (TempData["ShowResendConfirm"] is true)
                 {
-                    <div class="alert alert-warning py-2 small"><strong>DEV MODE</strong> — no SMTP configured. Reset link: <a href="@rl">@rl</a></div>
-                }
-                @if (TempData["DevVerifyLink"] is string vl)
-                {
-                    <div class="alert alert-warning py-2 small"><strong>DEV MODE</strong> — verify email: <a href="@vl">@vl</a></div>
+                    <form method="post" asp-action="ResendConfirmationCode" data-ts-backend="true" class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100"><i class="fas fa-redo"></i> Resend confirmation code</button>
+                    </form>
                 }
                 <form method="post" asp-action="Login" data-ts-backend="true">
                     @Html.AntiForgeryToken()

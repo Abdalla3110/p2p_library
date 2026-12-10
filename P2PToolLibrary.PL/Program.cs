@@ -1,4 +1,6 @@
+// CHANGED: Email options + SMTP sender + OTP service DI; RequireConfirmedEmail enabled.
 using System;
+using BLL.Options;
 using DAL.Data;
 using DAL.Models.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -60,6 +62,9 @@ builder.Services.AddScoped<BLL.Interfaces.IZoneService, BLL.Services.ZoneService
 builder.Services.AddScoped<BLL.Interfaces.IDamageReportService, BLL.Services.DamageReportService>();
 builder.Services.AddScoped<BLL.Interfaces.IClaimService, BLL.Services.ClaimService>();
 builder.Services.AddScoped<BLL.Interfaces.IAdminService, BLL.Services.AdminService>();
+builder.Services.AddScoped<BLL.Interfaces.IEmailOtpService, BLL.Services.EmailOtpService>();
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<BLL.Interfaces.IEmailSender, BLL.Services.SmtpEmailSender>();
 
 builder.Services.AddHostedService<BLL.Jobs.BookingLifecycleJob>();
 builder.Services.AddHostedService<BLL.Jobs.DebtEscalationJob>();
@@ -73,6 +78,7 @@ builder.Services.AddIdentityCore<User>(o =>
     o.Password.RequireDigit = true;
     o.Password.RequireUppercase = true;
     o.Password.RequireLowercase = true;
+    o.SignIn.RequireConfirmedEmail = true;
     o.Lockout.MaxFailedAccessAttempts = 5;
     o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
 })

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace PL.Controllers;
 
-[Authorize(Roles = "Librarian,Admin")]
+[Authorize(Roles = "Librarian")]
 public class LibraryController : Controller
 {
     private readonly ILibrarianService _librarian;
@@ -87,7 +87,7 @@ public class LibraryController : Controller
         }
         await _librarian.ResolveDisputeAsync(id, parsed, notes, refundAmount);
         TempData["Success"] = "Dispute resolved.";
-        return RedirectToAction(nameof(Disputes));
+        return RedirectToAction(nameof(DisputeDetails), new { id });
     }
 
     /* ---------------- Insurance Claims ---------------- */

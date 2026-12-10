@@ -67,7 +67,14 @@ public class AuthService : IAuthService
 
         var createResult = await _userManager.CreateAsync(user, password);
         if (!createResult.Succeeded)
-            return new RegisterResult { Error = string.Join(" ", createResult.Errors.Select(e => e.Description)) };
+            return new RegisterResult
+            {
+                Error = string.Join(" ", createResult.Errors.Select(e => e.Description)),
+                PasswordErrors = createResult.Errors
+                    .Where(e => e.Code.StartsWith("Password", StringComparison.Ordinal))
+                    .Select(e => e.Description)
+                    .ToList(),
+            };
 
         var roleResult = await _userManager.AddToRoleAsync(user, "Member");
         if (!roleResult.Succeeded)

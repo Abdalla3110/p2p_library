@@ -73,7 +73,7 @@ builder.Services.AddHostedService<BLL.Jobs.LateReturnJob>();
 builder.Services.AddIdentityCore<User>(o =>
 {
     o.User.RequireUniqueEmail = true;
-    o.Password.RequiredLength = 6;
+    o.Password.RequiredLength = 8;
     o.Password.RequireNonAlphanumeric = true;
     o.Password.RequireDigit = true;
     o.Password.RequireUppercase = true;

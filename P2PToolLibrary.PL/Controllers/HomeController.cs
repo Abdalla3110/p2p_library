@@ -8,6 +8,7 @@ using BLL.ViewModels;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using BLL.Interfaces;
+using BLL.Helpers;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace PL.Controllers;
@@ -234,12 +235,28 @@ public async Task<IActionResult> Register(RegisterViewModel model)
 
         if (!ModelState.IsValid) return View(model);
 
+        // The regex above only filters obvious junk so the browser can react early.
+        // PhoneNumber.IsValid is the single source of truth for a usable number, and
+        // its failure must show next to the field, not only in the summary.
+        if (!string.IsNullOrWhiteSpace(model.Phone) && !PhoneNumber.IsValid(model.Phone))
+        {
+            ModelState.AddModelError(nameof(RegisterViewModel.Phone),
+                "Enter a valid Egyptian mobile number, like 01012345678.");
+            return View(model);
+        }
+
         var result = await _auth.RegisterAsync(
             model.FullName, model.Phone, model.Email, model.Password, model.ReferralCode);
 
         if (!result.Success)
         {
-            ModelState.AddModelError(string.Empty, result.Error!);
+            // Password-policy failures belong under the password field; everything
+            // else (duplicate email, duplicate phone, roles) stays in the summary.
+            if (result.PasswordErrors.Count > 0)
+                foreach (var passwordError in result.PasswordErrors)
+                    ModelState.AddModelError(nameof(RegisterViewModel.Password), passwordError);
+            else
+                ModelState.AddModelError(string.Empty, result.Error!);
             return View(model);
         }
 

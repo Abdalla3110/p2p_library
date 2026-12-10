@@ -2019,6 +2019,10 @@ namespace P2PToolLibrary.DAL.Migrations
                         .IsUnique()
                         .HasFilter("[Email] IS NOT NULL");
 
+                    b.HasIndex(new[] { "Phone" }, "UQ__Users__Phone")
+                        .IsUnique()
+                        .HasFilter("[Phone] IS NOT NULL");
+
                     b.ToTable("AspNetUsers", (string)null);
                 });
 

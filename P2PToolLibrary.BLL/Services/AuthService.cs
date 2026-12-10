@@ -1,4 +1,6 @@
+// CHANGED: RegisterAsync normalises Egyptian mobile to E.164, validates format, and enforces phone uniqueness.
 using System.Security.Cryptography;
+using BLL.Helpers;
 using BLL.Interfaces;
 using DAL.Data;
 using DAL.Models.Entities;
@@ -34,6 +36,13 @@ public class AuthService : IAuthService
         if (await _userManager.FindByEmailAsync(normalizedEmail) is not null)
             return "An account with this email already exists.";
 
+        var normalizedPhone = PhoneNumber.Normalize(phone);
+        if (!string.IsNullOrWhiteSpace(phone) && normalizedPhone is null)
+            return "Enter a valid Egyptian mobile number, like 01012345678.";
+        if (normalizedPhone is not null &&
+            await _db.Users.AnyAsync(u => u.Phone == normalizedPhone))
+            return "This phone number is already registered to another account.";
+
         var memberRole = await _db.Roles.FirstOrDefaultAsync(r => r.Name == "Member");
         if (memberRole is null) return "System roles are not seeded.";
 
@@ -44,7 +53,7 @@ public class AuthService : IAuthService
             RoleId = memberRole.Id,
             FullName = fullName.Trim(),
             Email = normalizedEmail,
-            Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim(),
+            Phone = normalizedPhone,
             KycStatus = KycStatusEnum.Pending,
             Tier = MembershipTierEnum.Member,
             TrustScore = 50,

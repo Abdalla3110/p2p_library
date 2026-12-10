@@ -1,3 +1,4 @@
+// CHANGED: AddUser POST returns real per-field errors; SelectList value field fixed to Id for IdentityRole.
 using System.Security.Claims;
 using BLL.Interfaces;
 using DAL.Models.Entities;
@@ -86,7 +87,7 @@ public class AdminController : Controller
 
     private async Task LoadAddUserForm()
     {
-        ViewBag.Roles = new SelectList((await _admin.GetRolesPageAsync()).Roles, "RoleId", "Name");
+        ViewBag.Roles = new SelectList((await _admin.GetRolesPageAsync()).Roles, "Id", "Name");
         ViewBag.Zones = new SelectList(await _zones.GetAllAsync(), "ZoneId", "Name");
     }
 
@@ -100,22 +101,37 @@ public class AdminController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddUser(AdminUserFormViewModel m)
     {
-        if (!ModelState.IsValid || await _admin.EmailExistsAsync(m.Email))
+        if (!ModelState.IsValid)
         {
-            if (ModelState.IsValid)
-                ModelState.AddModelError("Email", "Email already registered.");
             await LoadAddUserForm();
             return View(m);
         }
 
-        var user = await _admin.CreateUserAsync(m);
-        if (user is null)
+        if (await _admin.EmailExistsAsync(m.Email))
         {
-            ModelState.AddModelError("", "Could not create the account.");
+            ModelState.AddModelError("Email", "This email is already registered.");
             await LoadAddUserForm();
             return View(m);
         }
-        TempData["Success"] = $"User {user.FullName} created.";
+
+        if (await _admin.PhoneExistsAsync(m.Phone))
+        {
+            ModelState.AddModelError("Phone",
+                "This phone number is already registered to another account.");
+            await LoadAddUserForm();
+            return View(m);
+        }
+
+        var result = await _admin.CreateUserAsync(m);
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty,
+                result.Error ?? "Could not create the account.");
+            await LoadAddUserForm();
+            return View(m);
+        }
+
+        TempData["Success"] = $"User {result.User!.FullName} created.";
         return RedirectToAction(nameof(Users));
     }
 

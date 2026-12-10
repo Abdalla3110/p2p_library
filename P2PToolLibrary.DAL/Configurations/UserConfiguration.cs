@@ -1,3 +1,4 @@
+// CHANGED: filtered unique index on Phone so duplicate mobile numbers are rejected at the database level.
 using DAL.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,6 +21,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             entity.HasIndex(e => e.ReferralCode, "UQ__Users__7E0678120DAA43CF").IsUnique();
 
             entity.HasIndex(e => e.Email, "UQ__Users__A9D1053481C0BA0E").IsUnique();
+
+            entity.HasIndex(e => e.Phone, "UQ__Users__Phone")
+                  .IsUnique()
+                  .HasFilter("[Phone] IS NOT NULL");
 
             entity.Property(e => e.AvatarUrl).HasMaxLength(500);
             entity.Property(e => e.EmailNotificationsEnabled).HasDefaultValue(true);

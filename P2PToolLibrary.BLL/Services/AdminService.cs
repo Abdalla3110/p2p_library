@@ -1,3 +1,5 @@
+// CHANGED: CreateUserAsync returns real error messages (UserCreateResult), PhoneExistsAsync added, phone normalised to E.164.
+using BLL.Helpers;
 using BLL.Interfaces;
 using DAL.Data;
 using DAL.Models.Entities;
@@ -165,18 +167,46 @@ public class AdminService : IAdminService
     public async Task<bool> EmailExistsAsync(string email) =>
         await _db.Users.AnyAsync(u => u.Email == email);
 
-    public async Task<User?> CreateUserAsync(AdminUserFormViewModel m)
+    public async Task<bool> PhoneExistsAsync(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return false;
+
+        var normalized = PhoneNumber.Normalize(phone);
+        if (normalized is null) return false;
+
+        var raw = phone.Trim();
+        return await _db.Users.AnyAsync(u => u.Phone == normalized || u.Phone == raw);
+    }
+
+    public async Task<UserCreateResult> CreateUserAsync(AdminUserFormViewModel m)
     {
         var role = await _roleManager.FindByIdAsync(m.RoleId.ToString());
-        if (role is null) return null;
+        if (role is null)
+            return new UserCreateResult { Error = "Select a role." };
+
+        var email = m.Email.Trim();
+        if (await _db.Users.AnyAsync(u => u.Email == email))
+            return new UserCreateResult { Error = "This email is already registered." };
+
+        var phone = PhoneNumber.Normalize(m.Phone);
+        if (m.Phone is not null && m.Phone.Trim().Length > 0 && phone is null)
+            return new UserCreateResult
+            {
+                Error = "Enter a valid Egyptian mobile number, like 01012345678."
+            };
+        if (phone is not null && await _db.Users.AnyAsync(u => u.Phone == phone))
+            return new UserCreateResult
+            {
+                Error = "This phone number is already registered to another account."
+            };
 
         var user = new User
         {
-            UserName = m.Email.Trim().ToLowerInvariant(),
+            UserName = email.ToLowerInvariant(),
             LockoutEnabled = true,
             FullName = m.FullName.Trim(),
-            Email = m.Email.Trim(),
-            Phone = m.Phone,
+            Email = email,
+            Phone = phone,
             RoleId = m.RoleId,
             ZoneId = m.ZoneId,
             KycStatus = KycStatusEnum.Pending,
@@ -193,7 +223,8 @@ public class AdminService : IAdminService
         };
 
         var result = await _userManager.CreateAsync(user, m.Password);
-        if (!result.Succeeded) return null;
+        if (!result.Succeeded)
+            return new UserCreateResult { Error = DescribeIdentityErrors(result) };
 
         var roleResult = await _userManager.AddToRoleAsync(user, role.Name!);
         if (!roleResult.Succeeded)
@@ -201,10 +232,35 @@ public class AdminService : IAdminService
             var deleteResult = await _userManager.DeleteAsync(user);
             if (!deleteResult.Succeeded)
                 throw new InvalidOperationException(
-                    "Role assignment failed and the created user could not be deleted.");
-            return null;
+                    "Role assignment failed and the created user could not be deleted. " +
+                    string.Join(" | ", roleResult.Errors.Select(e => $"{e.Code}: {e.Description}")));
+
+            return new UserCreateResult
+            {
+                Error = "The account could not be assigned to the selected role."
+            };
         }
-        return user;
+
+        return new UserCreateResult { Success = true, User = user };
+    }
+
+    private static string DescribeIdentityErrors(IdentityResult result)
+    {
+        var messages = result.Errors.Select(e => e.Code switch
+        {
+            "PasswordTooShort"                => "Password is too short.",
+            "PasswordRequiresDigit"           => "Password must include a number.",
+            "PasswordRequiresLower"           => "Password must include a lowercase letter.",
+            "PasswordRequiresUpper"           => "Password must include an uppercase letter.",
+            "PasswordRequiresNonAlphanumeric" => "Password must include a symbol.",
+            "DuplicateUserName"               => "This email is already registered.",
+            "DuplicateEmail"                  => "This email is already registered.",
+            "InvalidEmail"                    => "Enter a valid email address.",
+            "InvalidUserName"                 => "Enter a valid email address.",
+            _                                 => e.Description
+        }).Distinct();
+
+        return string.Join(" ", messages);
     }
 
     /* ---------------- Settings ---------------- */

@@ -25,6 +25,7 @@
                         <div class="col-md-6">
                             <label asp-for="Phone" class="form-label">Phone</label>
                             <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
                             <label asp-for="Password" class="form-label">Password</label>
@@ -34,10 +35,12 @@
                         <div class="col-md-6">
                             <label asp-for="RoleId" class="form-label">Role</label>
                             <select asp-for="RoleId" asp-items="ViewBag.Roles" class="form-select"></select>
+                            <span asp-validation-for="RoleId" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6">
                             <label asp-for="ZoneId" class="form-label">Zone</label>
                             <select asp-for="ZoneId" asp-items="ViewBag.Zones" class="form-select"><option value="">—</option></select>
+                            <span asp-validation-for="ZoneId" class="text-danger small"></span>
                         </div>
                     </div>
                 </div>

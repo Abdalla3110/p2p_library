@@ -1,3 +1,4 @@
+// CHANGED: real validation on Add User (password policy regex, role/zone required) and Egyptian mobile format on Phone.
 using System.ComponentModel.DataAnnotations;
 using DAL.Models.Entities.Enums;
 
@@ -45,13 +46,18 @@ public class AdminUserFormViewModel
     public string Email { get; set; } = string.Empty;
 
     [StringLength(30)]
+    [RegularExpression(@"^(?:\+?20|0020|0)?1[0125]\d{8}$",
+        ErrorMessage = "Enter a valid Egyptian mobile number, like 01012345678.")]
     public string? Phone { get; set; }
 
-    [Required, MinLength(8)]
+    [Required]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\da-zA-Z]).{6,}$",
+        ErrorMessage = "Password must be at least 6 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.")]
     public string Password { get; set; } = string.Empty;
 
-    [Required]
+    [Range(1, int.MaxValue, ErrorMessage = "Select a role.")]
     public int RoleId { get; set; }
 
+    [Required(ErrorMessage = "Select a zone.")]
     public int? ZoneId { get; set; }
 }

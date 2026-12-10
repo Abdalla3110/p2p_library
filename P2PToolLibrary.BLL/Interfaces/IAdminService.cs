@@ -1,3 +1,4 @@
+// CHANGED: UserCreateResult + PhoneExistsAsync for real Add User validation errors and phone uniqueness.
 using DAL.Models.Entities;
 using BLL.ViewModels;
 
@@ -51,6 +52,13 @@ public class PromotionSaveResult
     public string? Error { get; set; } // "NOT_FOUND" | "CODE_EXISTS"
 }
 
+public class UserCreateResult
+{
+    public bool Success { get; set; }
+    public string? Error { get; set; }
+    public User? User { get; set; }
+}
+
 public interface IAdminService
 {
     Task<AdminDashboard> GetDashboardAsync();
@@ -65,7 +73,8 @@ public interface IAdminService
 
     // add user
     Task<bool> EmailExistsAsync(string email);
-    Task<User?> CreateUserAsync(AdminUserFormViewModel m);
+    Task<bool> PhoneExistsAsync(string? phone);
+    Task<UserCreateResult> CreateUserAsync(AdminUserFormViewModel m);
 
     // settings
     Task<PlatformSetting> GetSettingsAsync();

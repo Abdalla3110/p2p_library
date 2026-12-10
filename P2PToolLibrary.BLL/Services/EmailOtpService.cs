@@ -1,4 +1,4 @@
-// CHANGED: six-digit email OTP issue/verify/clear — hashed storage, 60s resend throttle, DEV OTP log.
+// CHANGED: six-digit email OTP issue/verify/clear — hashed storage, per-purpose 60s resend throttle, DEV OTP log.
 using System.Security.Cryptography;
 using BLL.Interfaces;
 using DAL.Data;
@@ -34,7 +34,9 @@ public class EmailOtpService : IEmailOtpService
     public async Task<OtpIssueResult> IssueAsync(User user, string purpose)
     {
         var now = DateTime.UtcNow;
-        if (user.EmailOtpLastSentAt is not null && now - user.EmailOtpLastSentAt < ResendThrottle)
+        if (user.EmailOtpLastSentAt is not null
+            && user.EmailOtpPurpose == purpose
+            && now - user.EmailOtpLastSentAt < ResendThrottle)
             return OtpIssueResult.Throttled;
 
         var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");

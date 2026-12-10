@@ -1,4 +1,4 @@
-// CHANGED: email OTP flows — register confirms by code, password reset by code; token-based VerifyEmail/ResetPassword removed.
+// CHANGED: email OTP flows — register confirms by code, password reset by code with resend; token actions removed; EmailVerifiedAt set on confirm.
 using DAL.Data;
 using DAL.Models.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -293,6 +293,7 @@ public async Task<IActionResult> Register(RegisterViewModel model)
         if (result == OtpVerifyResult.Valid)
         {
             user.EmailConfirmed = true;
+            user.EmailVerifiedAt = DateTime.UtcNow;
             await _userManager.UpdateAsync(user);
             await _signInManager.SignInAsync(user, isPersistent: false);
             TempData.Remove("PendingConfirmUserId");
@@ -405,6 +406,21 @@ public async Task<IActionResult> ForgotPassword(string email)
 
         TempData["Success"] = "Password reset — please log in.";
         return RedirectToAction(nameof(Login));
+    }
+
+    [EnableRateLimiting("auth")]
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendResetCode(string email)
+    {
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var user = await _auth.FindByEmailAsync(email);
+            if (user is not null && user.IsActive)
+                await _otp.IssueAsync(user, "reset");
+        }
+
+        TempData["Success"] = "If that email exists, a new reset code was sent.";
+        return RedirectToAction(nameof(ResetPasswordWithCode), new { email });
     }
 
 [Authorize]

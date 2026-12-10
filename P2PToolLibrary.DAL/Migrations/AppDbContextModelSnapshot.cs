@@ -68,7 +68,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "EntityType", "EntityId" }, "IX_AuditLogs_Entity");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Booking", b =>
@@ -204,7 +204,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "ToolId" }, "IX_Bookings_Tool");
 
-                    b.ToTable("Bookings");
+                    b.ToTable("Bookings", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Broadcast", b =>
@@ -256,7 +256,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ZoneId");
 
-                    b.ToTable("Broadcasts");
+                    b.ToTable("Broadcasts", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Conversation", b =>
@@ -309,7 +309,7 @@ namespace P2PToolLibrary.DAL.Migrations
                         .IsUnique()
                         .HasFilter("([BookingId] IS NULL)");
 
-                    b.ToTable("Conversations");
+                    b.ToTable("Conversations", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.DamageReport", b =>
@@ -365,7 +365,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ToolId");
 
-                    b.ToTable("DamageReports");
+                    b.ToTable("DamageReports", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.DamageReportComment", b =>
@@ -398,7 +398,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("DamageReportComments");
+                    b.ToTable("DamageReportComments", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Debt", b =>
@@ -447,7 +447,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Debts");
+                    b.ToTable("Debts", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Deposit", b =>
@@ -493,7 +493,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "BookingId" }, "UX_Deposits_Booking")
                         .IsUnique();
 
-                    b.ToTable("Deposits");
+                    b.ToTable("Deposits", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Dispute", b =>
@@ -606,7 +606,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "Status" }, "IX_Disputes_Status");
 
-                    b.ToTable("Disputes");
+                    b.ToTable("Disputes", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Handover", b =>
@@ -716,7 +716,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "QrCode" }, "UQ__Handover__EE32FA443491A866")
                         .IsUnique();
 
-                    b.ToTable("Handovers");
+                    b.ToTable("Handovers", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.InsuranceClaim", b =>
@@ -803,7 +803,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ToolId");
 
-                    b.ToTable("InsuranceClaims");
+                    b.ToTable("InsuranceClaims", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.KycDocument", b =>
@@ -858,7 +858,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("KycDocuments");
+                    b.ToTable("KycDocuments", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.LateReturn", b =>
@@ -931,7 +931,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "Status" }, "IX_LateReturns_Status");
 
-                    b.ToTable("LateReturns");
+                    b.ToTable("LateReturns", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.LibrarianTask", b =>
@@ -1001,7 +1001,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "LibrarianUserId", "Status" }, "IX_Tasks_Librarian");
 
-                    b.ToTable("LibrarianTasks");
+                    b.ToTable("LibrarianTasks", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Message", b =>
@@ -1040,7 +1040,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "ConversationId", "SentAt" }, "IX_Messages_Conversation");
 
-                    b.ToTable("Messages");
+                    b.ToTable("Messages", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Notification", b =>
@@ -1094,7 +1094,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "UserId", "IsRead", "CreatedAt" }, "IX_Notifications_User");
 
-                    b.ToTable("Notifications");
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.PlatformSetting", b =>
@@ -1199,7 +1199,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("UpdatedByUserId");
 
-                    b.ToTable("PlatformSettings");
+                    b.ToTable("PlatformSettings", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Promotion", b =>
@@ -1267,7 +1267,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "Code" }, "UQ__Promotio__A25C5AA7766F56A5")
                         .IsUnique();
 
-                    b.ToTable("Promotions");
+                    b.ToTable("Promotions", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Rating", b =>
@@ -1322,7 +1322,7 @@ namespace P2PToolLibrary.DAL.Migrations
                         .IsUnique()
                         .HasFilter("([RatedUserId] IS NOT NULL)");
 
-                    b.ToTable("Ratings");
+                    b.ToTable("Ratings", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Referral", b =>
@@ -1369,7 +1369,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ReferrerUserId");
 
-                    b.ToTable("Referrals");
+                    b.ToTable("Referrals", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.RevenueReport", b =>
@@ -1408,7 +1408,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "PeriodMonth", "Source" }, "UQ_RevenueReports_Period_Source")
                         .IsUnique();
 
-                    b.ToTable("RevenueReports");
+                    b.ToTable("RevenueReports", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.ReviewComplaint", b =>
@@ -1464,7 +1464,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ReporterUserId");
 
-                    b.ToTable("ReviewComplaints");
+                    b.ToTable("ReviewComplaints", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Role", b =>
@@ -1648,7 +1648,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "ZoneId" }, "IX_Tools_Zone");
 
-                    b.ToTable("Tools");
+                    b.ToTable("Tools", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.ToolAvailability", b =>
@@ -1721,7 +1721,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "Name" }, "UQ__ToolCate__737584F65D5829D8")
                         .IsUnique();
 
-                    b.ToTable("ToolCategories");
+                    b.ToTable("ToolCategories", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.ToolPhoto", b =>
@@ -1758,7 +1758,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex("ToolId");
 
-                    b.ToTable("ToolPhotos");
+                    b.ToTable("ToolPhotos", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Transaction", b =>
@@ -1813,7 +1813,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "IX_Transactions_User");
 
-                    b.ToTable("Transactions");
+                    b.ToTable("Transactions", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.User", b =>
@@ -2096,7 +2096,7 @@ namespace P2PToolLibrary.DAL.Migrations
 
                     b.HasIndex(new[] { "UserId", "Status" }, "IX_Suspensions_User");
 
-                    b.ToTable("UserSuspensions");
+                    b.ToTable("UserSuspensions", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Zone", b =>
@@ -2128,7 +2128,7 @@ namespace P2PToolLibrary.DAL.Migrations
                     b.HasIndex(new[] { "Name" }, "UQ__Zones__737584F6598D9777")
                         .IsUnique();
 
-                    b.ToTable("Zones");
+                    b.ToTable("Zones", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>

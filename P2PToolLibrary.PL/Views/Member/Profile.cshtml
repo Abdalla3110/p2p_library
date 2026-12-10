@@ -1,5 +1,9 @@
 @model BLL.ViewModels.ProfileViewModel
-@{ ViewData["Title"] = "My Profile"; }
+@{
+    ViewData["Title"] = "My Profile";
+    var zoneMissing = Model.ZoneId is null;
+    var kycDisabled = zoneMissing ? "disabled" : null;
+}
 
 <div class="py-5">
     <div class="container" style="max-width: 860px;">
@@ -42,23 +46,30 @@
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white"><h2 class="h6 mb-0">KYC verification</h2></div>
                 <div class="card-body">
+                    @if (zoneMissing && TempData["Error"] is not string)
+                    {
+                        <div class="alert alert-warning py-2">
+                            <i class="fas fa-triangle-exclamation me-1"></i>
+                            Choose your zone above and save it first. KYC documents cannot be submitted until your zone is set.
+                        </div>
+                    }
                     <p class="text-muted small">Upload your national ID and a selfie to get verified. The librarian team reviews submissions.</p>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label">National ID number</label>
-                            <input type="text" name="kycNationalId" class="form-control" pattern="^[23]\d{13}$" maxlength="14" inputmode="numeric" title="14 digits starting with 2 or 3" />
+                            <input type="text" name="kycNationalId" class="form-control" pattern="^[23]\d{13}$" maxlength="14" inputmode="numeric" title="14 digits starting with 2 or 3" disabled="@kycDisabled" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">ID photo (front)</label>
-                            <input type="file" name="kycIdPhoto" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            <input type="file" name="kycIdPhoto" class="form-control" accept=".jpg,.jpeg,.png,.webp" disabled="@kycDisabled" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">ID photo (back)</label>
-                            <input type="file" name="kycIdBackPhoto" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            <input type="file" name="kycIdBackPhoto" class="form-control" accept=".jpg,.jpeg,.png,.webp" disabled="@kycDisabled" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Selfie</label>
-                            <input type="file" name="kycSelfie" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                            <input type="file" name="kycSelfie" class="form-control" accept=".jpg,.jpeg,.png,.webp" disabled="@kycDisabled" />
                         </div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm mt-3"><i class="fas fa-paper-plane"></i> Submit for review</button>

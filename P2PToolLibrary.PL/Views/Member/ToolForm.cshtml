@@ -5,7 +5,14 @@
     <div class="container" style="max-width: 860px;">
         <h1 class="h3 fw-bold mb-4"><i class="fas fa-toolbox text-primary me-2"></i>@ViewData["Title"]</h1>
 
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        @if (TempData["Error"] is string formError)
+        {
+            <div class="alert alert-warning"><i class="fas fa-triangle-exclamation me-1"></i> @formError</div>
+        }
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger"></div>
+        }
 
         <form method="post" asp-action="ToolSave" enctype="multipart/form-data" data-ts-backend="true">
             @Html.AntiForgeryToken()

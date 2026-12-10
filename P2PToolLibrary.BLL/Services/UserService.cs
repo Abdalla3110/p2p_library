@@ -272,8 +272,13 @@ public class UserService : IUserService
         var target = await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.Id == targetUserId);
         if (target is null) return (false, "NOT_FOUND", null, null);
 
+        // Staff reviewing the KYC queue must be able to open the documents. The queue itself is
+        // not scoped by zone, so a zone that has no assigned librarian must not lock the queue out:
+        // anyone in the librarian role (or an admin) may view it. Once a zone does have an assigned
+        // librarian, only that librarian (or an admin) can open that member's documents.
         var allowed = requesterIsAdmin ||
             target.Zone is null ||
+            target.Zone.LibrarianUserId is null ||
             (target.Zone.LibrarianUserId == requesterUserId);
         if (!allowed) return (false, "FORBIDDEN", null, null);
 

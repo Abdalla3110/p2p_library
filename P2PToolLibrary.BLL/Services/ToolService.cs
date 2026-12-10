@@ -145,6 +145,7 @@ public class ToolService : IToolService
             {
                 OwnerUserId = ownerId,
                 Status = ToolStatusEnum.PendingApproval,
+                IsActive = true,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
             };

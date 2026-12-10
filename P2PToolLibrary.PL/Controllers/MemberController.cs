@@ -215,11 +215,22 @@ public async Task<IActionResult> Profile()
 public async Task<IActionResult> Profile(ProfileViewModel m, IFormFile? kycIdPhoto, IFormFile? kycSelfie, IFormFile? kycIdBackPhoto, string? kycNationalId)
     {
         var uid = CurrentUserId;
-        if (await _users.GetProfileAsync(uid) is null) return Forbid();
+        var currentUser = await _users.GetProfileAsync(uid);
+        if (currentUser is null) return Forbid();
         if (!ModelState.IsValid)
         {
             ViewBag.Zones = new SelectList(await _zones.GetAllAsync(), "ZoneId", "Name", m.ZoneId);
             return View(m);
+        }
+
+        // Zone first, then KYC: the librarian's KYC review is scoped by the member's zone, so documents are
+        // only accepted once the member has a zone. The zone may be chosen in this same form.
+        var submittingKyc = kycIdPhoto is { Length: > 0 } || kycIdBackPhoto is { Length: > 0 }
+            || kycSelfie is { Length: > 0 } || !string.IsNullOrWhiteSpace(kycNationalId);
+        if (submittingKyc && (m.ZoneId ?? currentUser.ZoneId) is null)
+        {
+            TempData["Error"] = "Choose your zone first and save it. KYC documents cannot be submitted until your zone is set.";
+            return RedirectToAction(nameof(Profile));
         }
 
         if (!string.IsNullOrWhiteSpace(kycNationalId)

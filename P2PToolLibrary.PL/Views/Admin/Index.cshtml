@@ -6,18 +6,16 @@
         <p class="text-muted mb-4">Platform-wide oversight — users, revenue, disputes, and system health.</p>
 
         <div class="row g-3 mb-4">
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Users</div><div class="display-6 fw-bold text-primary">@ViewBag.TotalUsers</div></div></div></div>
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Active users</div><div class="display-6 fw-bold text-success">@ViewBag.ActiveUsers</div></div></div></div>
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Tools</div><div class="display-6 fw-bold">@ViewBag.TotalTools</div><div class="text-muted small">@ViewBag.AvailableTools available</div></div></div></div>
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Bookings</div><div class="display-6 fw-bold">@ViewBag.TotalBookings</div></div></div></div>
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">GMV</div><div class="display-6 fw-bold text-info">@(((decimal)ViewBag.Gmv).ToString("0"))</div></div></div></div>
-            <div class="col-xl-2 col-md-4 col-6"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Platform revenue</div><div class="display-6 fw-bold text-success">@(((decimal)ViewBag.PlatformRevenue).ToString("0"))</div></div></div></div>
+            <div class="col-xl col-md-4 col-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Users</div><div class="display-6 fw-bold text-primary">@ViewBag.TotalUsers</div></div></div></div>
+            <div class="col-xl col-md-4 col-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Active users</div><div class="display-6 fw-bold text-success">@ViewBag.ActiveUsers</div></div></div></div>
+            <div class="col-xl col-md-4 col-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Tools</div><div class="display-6 fw-bold">@ViewBag.TotalTools</div><div class="text-muted small">@ViewBag.AvailableTools available</div></div></div></div>
+            <div class="col-xl col-md-4 col-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Bookings</div><div class="display-6 fw-bold">@ViewBag.TotalBookings</div></div></div></div>
+            <div class="col-xl col-md-4 col-6"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">Platform revenue</div><div class="display-6 fw-bold text-success">@(((decimal)ViewBag.PlatformRevenue).ToString("0"))</div></div></div></div>
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="card shadow-sm border-danger"><div class="card-body"><div class="d-flex justify-content-between"><div><div class="text-muted small">Open disputes</div><div class="display-6 fw-bold text-danger">@ViewBag.OpenDisputes</div></div><a asp-controller="Library" asp-action="Disputes" class="btn btn-sm btn-outline-danger align-self-center">Review</a></div></div></div></div>
-            <div class="col-md-4"><div class="card shadow-sm border-warning"><div class="card-body"><div class="d-flex justify-content-between"><div><div class="text-muted small">Pending tool approvals</div><div class="display-6 fw-bold text-warning">@ViewBag.PendingTools</div></div><a asp-controller="Library" asp-action="Tools" class="btn btn-sm btn-outline-warning align-self-center">Review</a></div></div></div></div>
-            <div class="col-md-4"><div class="card shadow-sm border-info"><div class="card-body"><div class="d-flex justify-content-between"><div><div class="text-muted small">Pending KYC</div><div class="display-6 fw-bold text-info">@ViewBag.PendingKyc</div></div><a asp-controller="Library" asp-action="Users" class="btn btn-sm btn-outline-info align-self-center">Review</a></div></div></div></div>
+            <div class="col-md-6"><div class="card shadow-sm border-danger h-100"><div class="card-body"><div class="d-flex justify-content-between"><div><div class="text-muted small">Open disputes</div><div class="display-6 fw-bold text-danger">@ViewBag.OpenDisputes</div></div><a asp-controller="Library" asp-action="Disputes" class="btn btn-sm btn-outline-danger align-self-center">Review</a></div></div></div></div>
+            <div class="col-md-6"><div class="card shadow-sm border-warning h-100"><div class="card-body"><div class="d-flex justify-content-between"><div><div class="text-muted small">Pending tool approvals</div><div class="display-6 fw-bold text-warning">@ViewBag.PendingTools</div></div><a asp-controller="Library" asp-action="Tools" class="btn btn-sm btn-outline-warning align-self-center">Review</a></div></div></div></div>
         </div>
 
         <div class="row g-4">

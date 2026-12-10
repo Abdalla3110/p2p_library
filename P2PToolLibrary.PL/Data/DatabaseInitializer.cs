@@ -141,19 +141,43 @@ public static class DatabaseInitializer
             }
         }
 
-        // repair loop: no existing row left outside AspNetUserRoles
+        // repair loop: every demo user ends with exactly the expected role in AspNetUserRoles
         foreach (var demo in demoUsers)
         {
             var u = await userManager.FindByEmailAsync(demo.Email);
-            if (u is not null && !await userManager.IsInRoleAsync(u, demo.Role))
+            if (u is null) continue;
+
+            var currentRoles = await userManager.GetRolesAsync(u);
+            var changed = false;
+
+            if (!currentRoles.Contains(demo.Role))
             {
-                var roleResult = await userManager.AddToRoleAsync(u, demo.Role);
-                if (!roleResult.Succeeded)
-                {
+                var addResult = await userManager.AddToRoleAsync(u, demo.Role);
+                if (!addResult.Succeeded)
                     throw new InvalidOperationException(
                         $"Failed to assign role {demo.Role} to {demo.Email}: " +
-                        string.Join(" ", roleResult.Errors.Select(e => e.Description)));
-                }
+                        string.Join(" ", addResult.Errors.Select(e => e.Description)));
+                changed = true;
+            }
+
+            foreach (var stale in currentRoles.Where(r => r != demo.Role).ToList())
+            {
+                var removeResult = await userManager.RemoveFromRoleAsync(u, stale);
+                if (!removeResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to remove role {stale} from {demo.Email}: " +
+                        string.Join(" ", removeResult.Errors.Select(e => e.Description)));
+                changed = true;
+            }
+
+            // bump the stamp only when membership actually changed — this runs on every startup
+            if (changed)
+            {
+                var stampResult = await userManager.UpdateSecurityStampAsync(u);
+                if (!stampResult.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Failed to update security stamp for {demo.Email}: " +
+                        string.Join(" ", stampResult.Errors.Select(e => e.Description)));
             }
         }
 

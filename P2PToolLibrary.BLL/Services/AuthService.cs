@@ -61,7 +61,15 @@ public class AuthService : IAuthService
 
         var roleResult = await _userManager.AddToRoleAsync(user, "Member");
         if (!roleResult.Succeeded)
+        {
+            var deleteResult = await _userManager.DeleteAsync(user);
+            if (!deleteResult.Succeeded)
+                throw new InvalidOperationException(
+                    $"Role assignment failed for {normalizedEmail} and the orphaned account could not be deleted. " +
+                    $"Role error: {string.Join(" ", roleResult.Errors.Select(e => e.Description))}. " +
+                    $"Delete error: {string.Join(" ", deleteResult.Errors.Select(e => e.Description))}.");
             return string.Join(" ", roleResult.Errors.Select(e => e.Description));
+        }
 
         // link referral if the code belongs to an existing user
         if (!string.IsNullOrWhiteSpace(referralCode))

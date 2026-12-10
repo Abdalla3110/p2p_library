@@ -117,6 +117,8 @@ public class AdminService : IAdminService
             u.RoleId = roleId;
             await _db.SaveChangesAsync();
             await LogAsync(actorUserId, "Update", "User", userId.ToString(), $"role -> {newRole.Name}", ip);
+            var stampResult = await _userManager.UpdateSecurityStampAsync(u);
+            if (!stampResult.Succeeded) { await tx.RollbackAsync(); return; }
             await tx.CommitAsync();
         }
         catch
@@ -133,6 +135,11 @@ public class AdminService : IAdminService
         u.IsActive = !u.IsActive;
         await _db.SaveChangesAsync();
         await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
+        var stampResult = await _userManager.UpdateSecurityStampAsync(u);
+        if (!stampResult.Succeeded)
+            throw new InvalidOperationException(
+                $"Failed to update security stamp for user {userId}: " +
+                string.Join(" ", stampResult.Errors.Select(e => e.Description)));
     }
 
     /* ---------------- Roles ---------------- */

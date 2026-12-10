@@ -18,7 +18,6 @@ builder.Services.Configure<RazorViewEngineOptions>(options =>
     options.ViewLocationFormats.Add("/Views/Shared/{0}.cshtml");
 });
 
-builder.Services.AddMemoryCache();
 builder.Services.AddSignalR();
 
 // rate limiting: strict on auth endpoints, relaxed global
@@ -89,7 +88,15 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
         options.AccessDeniedPath = "/Home/Login";
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
+        options.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
     });
+
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    // Demo setting. The default is 30 minutes; production keeps the
+    // default because every validation hits the database.
+    options.ValidationInterval = TimeSpan.FromSeconds(30);
+});
 
 builder.Services.AddAuthorization();
 

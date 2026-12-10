@@ -1,4 +1,4 @@
-// CHANGED: AddUser POST returns real per-field errors; SelectList value field fixed to Id for IdentityRole.
+// CHANGED: AddUser POST now writes an audit log row via IAuditService.
 using System.Security.Claims;
 using BLL.Interfaces;
 using DAL.Models.Entities;
@@ -15,12 +15,14 @@ public class AdminController : Controller
     private readonly IAdminService _admin;
     private readonly ICategoryService _categories;
     private readonly IZoneService _zones;
+    private readonly IAuditService _audit;
 
-    public AdminController(IAdminService admin, ICategoryService categories, IZoneService zones)
+    public AdminController(IAdminService admin, ICategoryService categories, IZoneService zones, IAuditService audit)
     {
         _admin = admin;
         _categories = categories;
         _zones = zones;
+        _audit = audit;
     }
 
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -130,6 +132,9 @@ public class AdminController : Controller
             await LoadAddUserForm();
             return View(m);
         }
+
+        await _audit.LogAsync(CurrentUserId, "Create", "User",
+            result.User!.Id, $"admin created {result.User.Email} with role {m.RoleId}");
 
         TempData["Success"] = $"User {result.User!.FullName} created.";
         return RedirectToAction(nameof(Users));

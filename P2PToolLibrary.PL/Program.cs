@@ -89,7 +89,10 @@ builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;
         options.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
-    });
+    })
+    .AddCookie(IdentityConstants.ExternalScheme)
+    .AddCookie(IdentityConstants.TwoFactorUserIdScheme)
+    .AddCookie(IdentityConstants.TwoFactorRememberMeScheme);
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {

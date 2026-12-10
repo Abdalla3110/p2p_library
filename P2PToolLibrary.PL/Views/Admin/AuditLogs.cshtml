@@ -10,7 +10,7 @@
                 <option value="">All users</option>
                 @foreach (var u in (System.Collections.Generic.IEnumerable<dynamic>)ViewBag.Users)
                 {
-                    <option value="@u.UserId" selected="@(ViewBag.UserId == u.UserId)">@u.FullName</option>
+                    <option value="@u.Id" selected="@(ViewBag.UserId == u.Id)">@u.FullName</option>
                 }
             </select>
             <button class="btn btn-outline-primary">Filter</button>

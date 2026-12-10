@@ -1,7 +1,10 @@
+// CHANGED: CreateUserAsync returns real error messages (UserCreateResult), PhoneExistsAsync added, phone normalised to E.164.
+using BLL.Helpers;
 using BLL.Interfaces;
 using DAL.Data;
 using DAL.Models.Entities;
 using BLL.ViewModels;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace BLL.Services;
@@ -9,7 +12,15 @@ namespace BLL.Services;
 public class AdminService : IAdminService
 {
     private readonly AppDbContext _db;
-    public AdminService(AppDbContext db) => _db = db;
+    private readonly UserManager<User> _userManager;
+    private readonly RoleManager<Role> _roleManager;
+
+    public AdminService(AppDbContext db, UserManager<User> userManager, RoleManager<Role> roleManager)
+    {
+        _db = db;
+        _userManager = userManager;
+        _roleManager = roleManager;
+    }
 
     private async Task LogAsync(int? userId, string action, string entityType, string? entityId, string? details, string? ip)
     {
@@ -70,7 +81,7 @@ public class AdminService : IAdminService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = search.Trim();
-            q = q.Where(u => u.FullName.Contains(s) || u.Email.Contains(s));
+            q = q.Where(u => u.FullName.Contains(s) || (u.Email != null && u.Email.Contains(s)));
         }
         return new AdminUsersPage
         {
@@ -82,19 +93,62 @@ public class AdminService : IAdminService
     public async Task ChangeRoleAsync(int userId, int roleId, int actorUserId, string? ip)
     {
         var u = await _db.Users.FindAsync(userId);
-        if (u is null || u.UserId == actorUserId) return;
-        u.RoleId = roleId;
-        await _db.SaveChangesAsync();
-        await LogAsync(actorUserId, "Update", "User", userId.ToString(), $"role -> {roleId}", ip);
+        if (u is null || u.Id == actorUserId) return;
+
+        var newRole = await _roleManager.FindByIdAsync(roleId.ToString());
+        if (newRole is null) return;
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            if (!await _userManager.IsInRoleAsync(u, newRole.Name!))
+            {
+                var addResult = await _userManager.AddToRoleAsync(u, newRole.Name!);
+                if (!addResult.Succeeded) { await tx.RollbackAsync(); return; }
+            }
+
+            // remove every held role except the new one — not just the RoleId match
+            var currentRoles = await _userManager.GetRolesAsync(u);
+            foreach (var stale in currentRoles.Where(r => r != newRole.Name).ToList())
+            {
+                var removeResult = await _userManager.RemoveFromRoleAsync(u, stale);
+                if (!removeResult.Succeeded) { await tx.RollbackAsync(); return; }
+            }
+
+            u.RoleId = roleId;
+            await _db.SaveChangesAsync();
+            await LogAsync(actorUserId, "Update", "User", userId.ToString(), $"role -> {newRole.Name}", ip);
+            var stampResult = await _userManager.UpdateSecurityStampAsync(u);
+            if (!stampResult.Succeeded) { await tx.RollbackAsync(); return; }
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task ToggleUserActiveAsync(int userId, int actorUserId, string? ip)
     {
         var u = await _db.Users.FindAsync(userId);
-        if (u is null || u.UserId == actorUserId) return;
-        u.IsActive = !u.IsActive;
-        await _db.SaveChangesAsync();
-        await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
+        if (u is null || u.Id == actorUserId) return;
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        try
+        {
+            u.IsActive = !u.IsActive;
+            await _db.SaveChangesAsync();
+            await LogAsync(actorUserId, u.IsActive ? "Update" : "Suspension", "User", userId.ToString(), null, ip);
+            var stampResult = await _userManager.UpdateSecurityStampAsync(u);
+            if (!stampResult.Succeeded) { await tx.RollbackAsync(); return; }
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            throw;
+        }
     }
 
     /* ---------------- Roles ---------------- */
@@ -113,14 +167,46 @@ public class AdminService : IAdminService
     public async Task<bool> EmailExistsAsync(string email) =>
         await _db.Users.AnyAsync(u => u.Email == email);
 
-    public async Task<User> CreateUserAsync(AdminUserFormViewModel m)
+    public async Task<bool> PhoneExistsAsync(string? phone)
     {
+        if (string.IsNullOrWhiteSpace(phone)) return false;
+
+        var normalized = PhoneNumber.Normalize(phone);
+        if (normalized is null) return false;
+
+        var raw = phone.Trim();
+        return await _db.Users.AnyAsync(u => u.Phone == normalized || u.Phone == raw);
+    }
+
+    public async Task<UserCreateResult> CreateUserAsync(AdminUserFormViewModel m)
+    {
+        var role = await _roleManager.FindByIdAsync(m.RoleId.ToString());
+        if (role is null)
+            return new UserCreateResult { Error = "Select a role." };
+
+        var email = m.Email.Trim();
+        if (await _db.Users.AnyAsync(u => u.Email == email))
+            return new UserCreateResult { Error = "This email is already registered." };
+
+        var phone = PhoneNumber.Normalize(m.Phone);
+        if (m.Phone is not null && m.Phone.Trim().Length > 0 && phone is null)
+            return new UserCreateResult
+            {
+                Error = "Enter a valid Egyptian mobile number, like 01012345678."
+            };
+        if (phone is not null && await _db.Users.AnyAsync(u => u.Phone == phone))
+            return new UserCreateResult
+            {
+                Error = "This phone number is already registered to another account."
+            };
+
         var user = new User
         {
+            UserName = email.ToLowerInvariant(),
+            LockoutEnabled = true,
             FullName = m.FullName.Trim(),
-            Email = m.Email.Trim(),
-            Phone = m.Phone,
-            PasswordHash = PasswordHasher.Hash(m.Password),
+            Email = email,
+            Phone = phone,
             RoleId = m.RoleId,
             ZoneId = m.ZoneId,
             KycStatus = KycStatusEnum.Pending,
@@ -133,10 +219,48 @@ public class AdminService : IAdminService
             JoinedAt = DateTime.UtcNow,
             IsActive = true,
             IsVerified = false,
+            EmailConfirmed = true,
         };
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync();
-        return user;
+
+        var result = await _userManager.CreateAsync(user, m.Password);
+        if (!result.Succeeded)
+            return new UserCreateResult { Error = DescribeIdentityErrors(result) };
+
+        var roleResult = await _userManager.AddToRoleAsync(user, role.Name!);
+        if (!roleResult.Succeeded)
+        {
+            var deleteResult = await _userManager.DeleteAsync(user);
+            if (!deleteResult.Succeeded)
+                throw new InvalidOperationException(
+                    "Role assignment failed and the created user could not be deleted. " +
+                    string.Join(" | ", roleResult.Errors.Select(e => $"{e.Code}: {e.Description}")));
+
+            return new UserCreateResult
+            {
+                Error = "The account could not be assigned to the selected role."
+            };
+        }
+
+        return new UserCreateResult { Success = true, User = user };
+    }
+
+    private static string DescribeIdentityErrors(IdentityResult result)
+    {
+        var messages = result.Errors.Select(e => e.Code switch
+        {
+            "PasswordTooShort"                => "Password is too short.",
+            "PasswordRequiresDigit"           => "Password must include a number.",
+            "PasswordRequiresLower"           => "Password must include a lowercase letter.",
+            "PasswordRequiresUpper"           => "Password must include an uppercase letter.",
+            "PasswordRequiresNonAlphanumeric" => "Password must include a symbol.",
+            "DuplicateUserName"               => "This email is already registered.",
+            "DuplicateEmail"                  => "This email is already registered.",
+            "InvalidEmail"                    => "Enter a valid email address.",
+            "InvalidUserName"                 => "Enter a valid email address.",
+            _                                 => e.Description
+        }).Distinct();
+
+        return string.Join(" ", messages);
     }
 
     /* ---------------- Settings ---------------- */
@@ -197,7 +321,7 @@ public class AdminService : IAdminService
         {
             Logs = await q.OrderByDescending(a => a.CreatedAt).Take(300).ToListAsync(),
             Users = await _db.Users.OrderBy(u => u.FullName)
-                .Select(u => new User { UserId = u.UserId, FullName = u.FullName }).ToListAsync(),
+                .Select(u => new User { Id = u.Id, FullName = u.FullName }).ToListAsync(),
         };
     }
 

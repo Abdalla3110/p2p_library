@@ -243,7 +243,7 @@ public class ReservationService : IReservationService
         // rental + deposit go into escrow — the lender is paid only after verified return
         _db.Transactions.Add(new Transaction
         {
-            UserId = borrower.UserId, BookingId = booking.BookingId,
+            UserId = borrower.Id, BookingId = booking.BookingId,
             Type = TransactionTypeEnum.EscrowHold, Amount = -totalCharge, Status = TransactionStatusEnum.Held,
             Description = $"Escrow hold — rental + deposit for {booking.Tool?.Name} (booking #{booking.BookingId})",
             Reference = $"ESC-{booking.BookingId}", CreatedAt = now,
@@ -388,7 +388,7 @@ public class ReservationService : IReservationService
             borrower.WalletBalance += refund;
             _db.Transactions.Add(new Transaction
             {
-                UserId = borrower.UserId, BookingId = booking.BookingId,
+                UserId = borrower.Id, BookingId = booking.BookingId,
                 Type = TransactionTypeEnum.Refund, Amount = refund, BalanceAfter = borrower.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Cancellation refund — booking #{booking.BookingId} (fee {fee:0.00} EGP)",
@@ -400,7 +400,7 @@ public class ReservationService : IReservationService
             lender.WalletBalance += fee;
             _db.Transactions.Add(new Transaction
             {
-                UserId = lender.UserId, BookingId = booking.BookingId,
+                UserId = lender.Id, BookingId = booking.BookingId,
                 Type = TransactionTypeEnum.Credit, Amount = fee, BalanceAfter = lender.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Cancellation fee — booking #{booking.BookingId}",

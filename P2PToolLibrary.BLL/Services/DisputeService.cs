@@ -69,7 +69,7 @@ public class DisputeService : IDisputeService
         // route to zone librarian (fallback: any active librarian) + task
         var librarianId = booking.Tool?.Zone?.LibrarianUserId
             ?? await _db.Users.Where(u => u.Role!.Name == "Librarian" && u.IsActive)
-                .Select(u => (int?)u.UserId).FirstOrDefaultAsync();
+                .Select(u => (int?)u.Id).FirstOrDefaultAsync();
         if (librarianId.HasValue)
         {
             dispute.AssignedLibrarianUserId = librarianId;

@@ -23,8 +23,8 @@
                         <h2 class="h6 text-muted">ID card (front)</h2>
                         @if (ViewBag.HasId == true)
                         {
-                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "id" })" target="_blank">
-                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "id" })" class="img-fluid rounded border" alt="ID front" />
+                            <a href="@Url.Action("KycImage", new { userId = user.Id, type = "id" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.Id, type = "id" })" class="img-fluid rounded border" alt="ID front" />
                             </a>
                         }
                         else { <div class="text-muted">No image uploaded.</div> }
@@ -33,8 +33,8 @@
                         <h2 class="h6 text-muted">ID card (back)</h2>
                         @if (ViewBag.HasBack == true)
                         {
-                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "back" })" target="_blank">
-                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "back" })" class="img-fluid rounded border" alt="ID back" />
+                            <a href="@Url.Action("KycImage", new { userId = user.Id, type = "back" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.Id, type = "back" })" class="img-fluid rounded border" alt="ID back" />
                             </a>
                         }
                         else { <div class="text-muted">No image uploaded.</div> }
@@ -43,8 +43,8 @@
                         <h2 class="h6 text-muted">Selfie</h2>
                         @if (ViewBag.HasSelfie == true)
                         {
-                            <a href="@Url.Action("KycImage", new { userId = user.UserId, type = "selfie" })" target="_blank">
-                                <img src="@Url.Action("KycImage", new { userId = user.UserId, type = "selfie" })" class="img-fluid rounded border" alt="Selfie" />
+                            <a href="@Url.Action("KycImage", new { userId = user.Id, type = "selfie" })" target="_blank">
+                                <img src="@Url.Action("KycImage", new { userId = user.Id, type = "selfie" })" class="img-fluid rounded border" alt="Selfie" />
                             </a>
                         }
                         else { <div class="text-muted">No image uploaded.</div> }
@@ -56,12 +56,12 @@
         @if (user.KycStatus == KycStatusEnum.Pending)
         {
             <div class="d-flex gap-2">
-                <form asp-action="ReviewKyc" asp-route-id="@user.UserId" method="post" data-ts-backend="true">
+                <form asp-action="ReviewKyc" asp-route-id="@user.Id" method="post" data-ts-backend="true">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="approve" value="true" />
                     <button class="btn btn-success"><i class="fas fa-check"></i> Approve</button>
                 </form>
-                <form asp-action="ReviewKyc" asp-route-id="@user.UserId" method="post" data-ts-backend="true">
+                <form asp-action="ReviewKyc" asp-route-id="@user.Id" method="post" data-ts-backend="true">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="approve" value="false" />
                     <button class="btn btn-danger"><i class="fas fa-times"></i> Reject</button>

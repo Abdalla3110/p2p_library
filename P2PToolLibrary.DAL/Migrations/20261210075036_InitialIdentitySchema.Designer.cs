@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace DAL.Migrations
+namespace P2PToolLibrary.DAL.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261114231500_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261210075036_InitialIdentitySchema")]
+    partial class InitialIdentitySchema
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -85,10 +85,16 @@ namespace DAL.Migrations
                     b.Property<int>("BorrowerUserId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("CancellationFeeAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("CancellationReason")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
@@ -115,6 +121,15 @@ namespace DAL.Migrations
                     b.Property<int>("LenderUserId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("OwnerApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaymentDeadlineAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateOnly>("PickupDate")
                         .HasColumnType("date");
 
@@ -137,6 +152,9 @@ namespace DAL.Migrations
                     b.Property<int?>("PromotionId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("RefundAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("RentalAmount")
                         .HasColumnType("decimal(18, 2)");
 
@@ -149,6 +167,9 @@ namespace DAL.Migrations
 
                     b.Property<TimeOnly?>("ReturnTime")
                         .HasColumnType("time");
+
+                    b.Property<DateTime?>("ReturnedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -323,12 +344,15 @@ namespace DAL.Migrations
                     b.Property<int>("ReportedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Submitted");
+                        .HasDefaultValue("Open");
 
                     b.Property<int>("ToolId")
                         .HasColumnType("int");
@@ -345,6 +369,88 @@ namespace DAL.Migrations
                     b.HasIndex("ToolId");
 
                     b.ToTable("DamageReports");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.DamageReportComment", b =>
+                {
+                    b.Property<int>("DamageReportCommentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DamageReportCommentId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<int>("DamageReportId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("DamageReportCommentId");
+
+                    b.HasIndex("DamageReportId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DamageReportComments");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.Debt", b =>
+                {
+                    b.Property<int>("DebtId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DebtId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<int?>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<DateTime>("DeadlineAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("DebtId");
+
+                    b.HasIndex("BookingId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Debts");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Deposit", b =>
@@ -391,65 +497,6 @@ namespace DAL.Migrations
                         .IsUnique();
 
                     b.ToTable("Deposits");
-                });
-
-            modelBuilder.Entity("DAL.Models.Entities.Disposal", b =>
-                {
-                    b.Property<int>("DisposalId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DisposalId"));
-
-                    b.Property<int?>("ApprovedByUserId")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("CancelFutureBookings")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(true);
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("(sysutcdatetime())");
-
-                    b.Property<DateOnly?>("DisposedAt")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Photos")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Reason")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("ReasonDescription")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RecycleCenter")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Pending");
-
-                    b.Property<int>("ToolId")
-                        .HasColumnType("int");
-
-                    b.HasKey("DisposalId")
-                        .HasName("PK__Disposal__206044232569FE92");
-
-                    b.HasIndex("ApprovedByUserId");
-
-                    b.HasIndex("ToolId");
-
-                    b.ToTable("Disposals");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Dispute", b =>
@@ -511,11 +558,17 @@ namespace DAL.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<decimal?>("ResolutionAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("ResolutionNotes")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("ResolvedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("ResolvedByLibrarianId")
+                        .HasColumnType("int");
 
                     b.Property<string>("ReturnPhotoUrl")
                         .HasMaxLength(500)
@@ -559,66 +612,6 @@ namespace DAL.Migrations
                     b.ToTable("Disputes");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.ExternalRepair", b =>
-                {
-                    b.Property<int>("ExternalRepairId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExternalRepairId"));
-
-                    b.Property<DateOnly?>("ActualReturnAt")
-                        .HasColumnType("date");
-
-                    b.Property<decimal?>("Cost")
-                        .HasColumnType("decimal(18, 2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("(sysutcdatetime())");
-
-                    b.Property<DateOnly?>("ExpectedReturnAt")
-                        .HasColumnType("date");
-
-                    b.Property<string>("InvoiceUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int?>("MaintenanceRecordId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ProblemDescription")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RepairCenterName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateOnly?>("SentAt")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Inspecting");
-
-                    b.Property<int>("ToolId")
-                        .HasColumnType("int");
-
-                    b.HasKey("ExternalRepairId")
-                        .HasName("PK__External__7D8FAB86F0CB7F4A");
-
-                    b.HasIndex("MaintenanceRecordId");
-
-                    b.HasIndex("ToolId");
-
-                    b.ToTable("ExternalRepairs");
-                });
-
             modelBuilder.Entity("DAL.Models.Entities.Handover", b =>
                 {
                     b.Property<int>("HandoverId")
@@ -657,6 +650,15 @@ namespace DAL.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("OverrideByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OverrideEvidenceUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OverrideReason")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PickupPhotoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -669,6 +671,9 @@ namespace DAL.Migrations
                     b.Property<string>("ReturnPhotoUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ScannedByRole")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("ScheduledAt")
                         .HasColumnType("datetime2");
@@ -804,73 +809,59 @@ namespace DAL.Migrations
                     b.ToTable("InsuranceClaims");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.InventoryAudit", b =>
+            modelBuilder.Entity("DAL.Models.Entities.KycDocument", b =>
                 {
-                    b.Property<int>("AuditId")
+                    b.Property<int>("KycDocumentId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AuditId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("KycDocumentId"));
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("(sysutcdatetime())");
 
-                    b.Property<string>("DatePaperPhotoUrl")
+                    b.Property<string>("IdCardBackPath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("IdCardFrontPath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("RejectionReason")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateOnly>("DueDate")
-                        .HasColumnType("date");
-
-                    b.Property<int>("OwnerUserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("ReviewDecision")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("ReviewNotes")
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("ReviewedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("ReviewedByUserId")
+                    b.Property<int?>("ReviewedByLibrarianId")
                         .HasColumnType("int");
+
+                    b.Property<string>("SelfiePath")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Pending");
+                        .HasColumnType("nvarchar(20)");
 
-                    b.Property<int>("ToolId")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
-                    b.Property<string>("ToolPhotoUrl")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                    b.HasKey("KycDocumentId");
 
-                    b.Property<int>("ZoneId")
-                        .HasColumnType("int");
+                    b.HasIndex("ReviewedByLibrarianId");
 
-                    b.HasKey("AuditId")
-                        .HasName("PK__Inventor__A17F23988971B1E5");
+                    b.HasIndex("UserId");
 
-                    b.HasIndex("OwnerUserId");
-
-                    b.HasIndex("ReviewedByUserId");
-
-                    b.HasIndex("ToolId");
-
-                    b.HasIndex("ZoneId");
-
-                    b.HasIndex(new[] { "Status" }, "IX_Audits_Status");
-
-                    b.ToTable("InventoryAudits");
+                    b.ToTable("KycDocuments");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.LateReturn", b =>
@@ -1016,62 +1007,6 @@ namespace DAL.Migrations
                     b.ToTable("LibrarianTasks");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.MaintenanceRecord", b =>
-                {
-                    b.Property<int>("MaintenanceId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaintenanceId"));
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("(sysutcdatetime())");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal?>("DurationHours")
-                        .HasColumnType("decimal(6, 2)");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("ScheduledAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)")
-                        .HasDefaultValue("Scheduled");
-
-                    b.Property<int?>("TechnicianUserId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("ToolId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.HasKey("MaintenanceId")
-                        .HasName("PK__Maintena__E60542D5D77CA1BD");
-
-                    b.HasIndex("TechnicianUserId");
-
-                    b.HasIndex(new[] { "ToolId" }, "IX_Maintenance_Tool");
-
-                    b.ToTable("MaintenanceRecords");
-                });
-
             modelBuilder.Entity("DAL.Models.Entities.Message", b =>
                 {
                     b.Property<long>("MessageId")
@@ -1175,6 +1110,15 @@ namespace DAL.Migrations
                     b.Property<bool>("BookingAutoApproveEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<decimal>("CancellationFeePercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CancellationGraceHours")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DebtDeadlineDays")
+                        .HasColumnType("int");
+
                     b.Property<int>("DefaultCleaningBufferHours")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1200,6 +1144,15 @@ namespace DAL.Migrations
                         .HasColumnType("decimal(5, 2)")
                         .HasDefaultValue(5m);
 
+                    b.Property<decimal>("LateFineDay1Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LateFineDay2Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LateFineWeekAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("LateReturnGraceHours")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -1209,6 +1162,9 @@ namespace DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(18, 2)")
                         .HasDefaultValue(50m);
+
+                    b.Property<int>("PaymentDeadlineHours")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("PlatformCommissionPercentage")
                         .ValueGeneratedOnAdd()
@@ -1336,6 +1292,9 @@ namespace DAL.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("(sysutcdatetime())");
 
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("RatedUserId")
                         .HasColumnType("int");
 
@@ -1455,62 +1414,94 @@ namespace DAL.Migrations
                     b.ToTable("RevenueReports");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.Role", b =>
+            modelBuilder.Entity("DAL.Models.Entities.ReviewComplaint", b =>
                 {
-                    b.Property<int>("RoleId")
+                    b.Property<int>("ReviewComplaintId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RoleId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReviewComplaintId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("(sysutcdatetime())");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DecidedByLibrarianId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LibrarianDecision")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RatingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ReporterUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.HasKey("ReviewComplaintId");
+
+                    b.HasIndex("DecidedByLibrarianId");
+
+                    b.HasIndex("RatingId");
+
+                    b.HasIndex("ReporterUserId");
+
+                    b.ToTable("ReviewComplaints");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.Role", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.HasKey("RoleId")
-                        .HasName("PK__Roles__8AFACE1ADB9DFC50");
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex")
+                        .HasFilter("[NormalizedName] IS NOT NULL");
 
                     b.HasIndex(new[] { "Name" }, "UQ__Roles__737584F623DBBC03")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Name] IS NOT NULL");
 
-                    b.ToTable("Roles");
-                });
-
-            modelBuilder.Entity("DAL.Models.Entities.TechnicianProfile", b =>
-                {
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("AssignedZoneIds")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal?>("AvgRepairTimeDays")
-                        .HasColumnType("decimal(5, 2)");
-
-                    b.Property<string>("Bio")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("OpenTasksCount")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Rating")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Specializations")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<decimal?>("SuccessRate")
-                        .HasColumnType("decimal(5, 2)");
-
-                    b.Property<int>("ToolsRepairedCount")
-                        .HasColumnType("int");
-
-                    b.HasKey("UserId")
-                        .HasName("PK__Technici__1788CC4C85D5E2CE");
-
-                    b.ToTable("TechnicianProfiles");
+                    b.ToTable("AspNetRoles", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Tool", b =>
@@ -1554,6 +1545,9 @@ namespace DAL.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal?>("EstimatedValue")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("InsurancePercentage")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(5, 2)")
@@ -1569,6 +1563,12 @@ namespace DAL.Migrations
 
                     b.Property<DateOnly?>("LastServiceAt")
                         .HasColumnType("date");
+
+                    b.Property<double?>("LocationLat")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("LocationLong")
+                        .HasColumnType("float");
 
                     b.Property<int>("MaxBorrowDays")
                         .ValueGeneratedOnAdd()
@@ -1713,8 +1713,13 @@ namespace DAL.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("ParentCategoryId")
+                        .HasColumnType("int");
+
                     b.HasKey("CategoryId")
                         .HasName("PK__ToolCate__19093A0B1FE1825F");
+
+                    b.HasIndex("ParentCategoryId");
 
                     b.HasIndex(new[] { "Name" }, "UQ__ToolCate__737584F65D5829D8")
                         .IsUnique();
@@ -1730,6 +1735,10 @@ namespace DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PhotoId"));
 
+                    b.Property<string>("DocumentType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("bit");
 
@@ -1743,6 +1752,9 @@ namespace DAL.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly?>("WarrantyExpiry")
+                        .HasColumnType("date");
 
                     b.HasKey("PhotoId")
                         .HasName("PK__ToolPhot__21B7B5E28A2802DC");
@@ -1809,11 +1821,14 @@ namespace DAL.Migrations
 
             modelBuilder.Entity("DAL.Models.Entities.User", b =>
                 {
-                    b.Property<int>("UserId")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UserId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(500)
@@ -1822,15 +1837,30 @@ namespace DAL.Migrations
                     b.Property<string>("Bio")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("DebtBalance")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("EmailNotificationsEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<string>("EmailVerificationToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("EmailVerifiedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -1841,6 +1871,9 @@ namespace DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<bool>("IsFrozen")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsVerified")
                         .HasColumnType("bit");
@@ -1878,17 +1911,41 @@ namespace DAL.Migrations
                     b.Property<DateTime?>("LastActiveAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<decimal?>("OnTimeReturnRate")
                         .HasColumnType("decimal(5, 2)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PasswordResetExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordResetToken")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("PushNotificationsEnabled")
                         .ValueGeneratedOnAdd()
@@ -1908,6 +1965,9 @@ namespace DAL.Migrations
                     b.Property<int>("RoleId")
                         .HasColumnType("int");
 
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("SmsNotificationsEnabled")
                         .HasColumnType("bit");
 
@@ -1923,16 +1983,30 @@ namespace DAL.Migrations
                         .HasColumnType("int")
                         .HasDefaultValue(50);
 
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<decimal>("WalletBalance")
                         .HasColumnType("decimal(18, 2)");
 
                     b.Property<int?>("ZoneId")
                         .HasColumnType("int");
 
-                    b.HasKey("UserId")
-                        .HasName("PK__Users__1788CC4C391143B9");
+                    b.HasKey("Id");
 
                     b.HasIndex("KycReviewedByUserId");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex")
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.HasIndex(new[] { "Email" }, "IX_Users_Email");
 
@@ -1945,9 +2019,10 @@ namespace DAL.Migrations
                         .HasFilter("[ReferralCode] IS NOT NULL");
 
                     b.HasIndex(new[] { "Email" }, "UQ__Users__A9D1053481C0BA0E")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL");
 
-                    b.ToTable("Users");
+                    b.ToTable("AspNetUsers", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.UserSuspension", b =>
@@ -2043,6 +2118,109 @@ namespace DAL.Migrations
                         .IsUnique();
 
                     b.ToTable("Zones");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.AuditLog", b =>
@@ -2174,6 +2352,43 @@ namespace DAL.Migrations
                     b.Navigation("Tool");
                 });
 
+            modelBuilder.Entity("DAL.Models.Entities.DamageReportComment", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.DamageReport", "DamageReport")
+                        .WithMany("Comments")
+                        .HasForeignKey("DamageReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DAL.Models.Entities.User", "User")
+                        .WithMany("DamageReportComments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DamageReport");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.Debt", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.Booking", "Booking")
+                        .WithMany("Debts")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DAL.Models.Entities.User", "User")
+                        .WithMany("Debts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DAL.Models.Entities.Deposit", b =>
                 {
                     b.HasOne("DAL.Models.Entities.Booking", "Booking")
@@ -2190,24 +2405,6 @@ namespace DAL.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("ReleasedToUser");
-                });
-
-            modelBuilder.Entity("DAL.Models.Entities.Disposal", b =>
-                {
-                    b.HasOne("DAL.Models.Entities.User", "ApprovedByUser")
-                        .WithMany("Disposals")
-                        .HasForeignKey("ApprovedByUserId")
-                        .HasConstraintName("FK_Disposals_Approver");
-
-                    b.HasOne("DAL.Models.Entities.Tool", "Tool")
-                        .WithMany("Disposals")
-                        .HasForeignKey("ToolId")
-                        .IsRequired()
-                        .HasConstraintName("FK_Disposals_Tool");
-
-                    b.Navigation("ApprovedByUser");
-
-                    b.Navigation("Tool");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Dispute", b =>
@@ -2247,24 +2444,6 @@ namespace DAL.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("ReportedByUser");
-
-                    b.Navigation("Tool");
-                });
-
-            modelBuilder.Entity("DAL.Models.Entities.ExternalRepair", b =>
-                {
-                    b.HasOne("DAL.Models.Entities.MaintenanceRecord", "MaintenanceRecord")
-                        .WithMany("ExternalRepairs")
-                        .HasForeignKey("MaintenanceRecordId")
-                        .HasConstraintName("FK_ExtRepairs_Maint");
-
-                    b.HasOne("DAL.Models.Entities.Tool", "Tool")
-                        .WithMany("ExternalRepairs")
-                        .HasForeignKey("ToolId")
-                        .IsRequired()
-                        .HasConstraintName("FK_ExtRepairs_Tool");
-
-                    b.Navigation("MaintenanceRecord");
 
                     b.Navigation("Tool");
                 });
@@ -2345,38 +2524,22 @@ namespace DAL.Migrations
                     b.Navigation("Tool");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.InventoryAudit", b =>
+            modelBuilder.Entity("DAL.Models.Entities.KycDocument", b =>
                 {
-                    b.HasOne("DAL.Models.Entities.User", "OwnerUser")
-                        .WithMany("InventoryAuditOwnerUsers")
-                        .HasForeignKey("OwnerUserId")
-                        .IsRequired()
-                        .HasConstraintName("FK_Audits_Owner");
+                    b.HasOne("DAL.Models.Entities.User", "ReviewedByLibrarian")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByLibrarianId")
+                        .OnDelete(DeleteBehavior.NoAction);
 
-                    b.HasOne("DAL.Models.Entities.User", "ReviewedByUser")
-                        .WithMany("InventoryAuditReviewedByUsers")
-                        .HasForeignKey("ReviewedByUserId")
-                        .HasConstraintName("FK_Audits_Reviewer");
+                    b.HasOne("DAL.Models.Entities.User", "User")
+                        .WithMany("KycDocuments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.HasOne("DAL.Models.Entities.Tool", "Tool")
-                        .WithMany("InventoryAudits")
-                        .HasForeignKey("ToolId")
-                        .IsRequired()
-                        .HasConstraintName("FK_Audits_Tool");
+                    b.Navigation("ReviewedByLibrarian");
 
-                    b.HasOne("DAL.Models.Entities.Zone", "Zone")
-                        .WithMany("InventoryAudits")
-                        .HasForeignKey("ZoneId")
-                        .IsRequired()
-                        .HasConstraintName("FK_Audits_Zone");
-
-                    b.Navigation("OwnerUser");
-
-                    b.Navigation("ReviewedByUser");
-
-                    b.Navigation("Tool");
-
-                    b.Navigation("Zone");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.LateReturn", b =>
@@ -2422,24 +2585,6 @@ namespace DAL.Migrations
                     b.Navigation("LibrarianUser");
 
                     b.Navigation("Zone");
-                });
-
-            modelBuilder.Entity("DAL.Models.Entities.MaintenanceRecord", b =>
-                {
-                    b.HasOne("DAL.Models.Entities.User", "TechnicianUser")
-                        .WithMany("MaintenanceRecords")
-                        .HasForeignKey("TechnicianUserId")
-                        .HasConstraintName("FK_Maintenance_Tech");
-
-                    b.HasOne("DAL.Models.Entities.Tool", "Tool")
-                        .WithMany("MaintenanceRecords")
-                        .HasForeignKey("ToolId")
-                        .IsRequired()
-                        .HasConstraintName("FK_Maintenance_Tool");
-
-                    b.Navigation("TechnicianUser");
-
-                    b.Navigation("Tool");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Message", b =>
@@ -2545,15 +2690,30 @@ namespace DAL.Migrations
                     b.Navigation("ReferrerUser");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.TechnicianProfile", b =>
+            modelBuilder.Entity("DAL.Models.Entities.ReviewComplaint", b =>
                 {
-                    b.HasOne("DAL.Models.Entities.User", "User")
-                        .WithOne("TechnicianProfile")
-                        .HasForeignKey("DAL.Models.Entities.TechnicianProfile", "UserId")
-                        .IsRequired()
-                        .HasConstraintName("FK_TechProfiles_User");
+                    b.HasOne("DAL.Models.Entities.User", "DecidedByLibrarian")
+                        .WithMany()
+                        .HasForeignKey("DecidedByLibrarianId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
-                    b.Navigation("User");
+                    b.HasOne("DAL.Models.Entities.Rating", "Rating")
+                        .WithMany("ReviewComplaints")
+                        .HasForeignKey("RatingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DAL.Models.Entities.User", "ReporterUser")
+                        .WithMany("ReviewComplaints")
+                        .HasForeignKey("ReporterUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("DecidedByLibrarian");
+
+                    b.Navigation("Rating");
+
+                    b.Navigation("ReporterUser");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Tool", b =>
@@ -2599,6 +2759,16 @@ namespace DAL.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("Tool");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.ToolCategory", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.ToolCategory", "ParentCategory")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentCategoryId")
+                        .HasConstraintName("FK_ToolCategories_Parent");
+
+                    b.Navigation("ParentCategory");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.ToolPhoto", b =>
@@ -2692,11 +2862,64 @@ namespace DAL.Migrations
                     b.Navigation("LibrarianUser");
                 });
 
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DAL.Models.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.HasOne("DAL.Models.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DAL.Models.Entities.Booking", b =>
                 {
                     b.Navigation("Conversations");
 
                     b.Navigation("DamageReports");
+
+                    b.Navigation("Debts");
 
                     b.Navigation("Deposit");
 
@@ -2720,19 +2943,24 @@ namespace DAL.Migrations
                     b.Navigation("Messages");
                 });
 
+            modelBuilder.Entity("DAL.Models.Entities.DamageReport", b =>
+                {
+                    b.Navigation("Comments");
+                });
+
             modelBuilder.Entity("DAL.Models.Entities.Dispute", b =>
                 {
                     b.Navigation("DamageReports");
                 });
 
-            modelBuilder.Entity("DAL.Models.Entities.MaintenanceRecord", b =>
-                {
-                    b.Navigation("ExternalRepairs");
-                });
-
             modelBuilder.Entity("DAL.Models.Entities.Promotion", b =>
                 {
                     b.Navigation("Bookings");
+                });
+
+            modelBuilder.Entity("DAL.Models.Entities.Rating", b =>
+                {
+                    b.Navigation("ReviewComplaints");
                 });
 
             modelBuilder.Entity("DAL.Models.Entities.Role", b =>
@@ -2748,21 +2976,13 @@ namespace DAL.Migrations
 
                     b.Navigation("DamageReports");
 
-                    b.Navigation("Disposals");
-
                     b.Navigation("Disputes");
-
-                    b.Navigation("ExternalRepairs");
 
                     b.Navigation("Handovers");
 
                     b.Navigation("InsuranceClaims");
 
-                    b.Navigation("InventoryAudits");
-
                     b.Navigation("LateReturns");
-
-                    b.Navigation("MaintenanceRecords");
 
                     b.Navigation("Ratings");
 
@@ -2773,6 +2993,8 @@ namespace DAL.Migrations
 
             modelBuilder.Entity("DAL.Models.Entities.ToolCategory", b =>
                 {
+                    b.Navigation("Children");
+
                     b.Navigation("Promotions");
 
                     b.Navigation("Tools");
@@ -2792,11 +3014,13 @@ namespace DAL.Migrations
 
                     b.Navigation("ConversationUser2s");
 
+                    b.Navigation("DamageReportComments");
+
                     b.Navigation("DamageReports");
 
-                    b.Navigation("Deposits");
+                    b.Navigation("Debts");
 
-                    b.Navigation("Disposals");
+                    b.Navigation("Deposits");
 
                     b.Navigation("DisputeAgainstUsers");
 
@@ -2814,17 +3038,13 @@ namespace DAL.Migrations
 
                     b.Navigation("InsuranceClaimClaimantUsers");
 
-                    b.Navigation("InventoryAuditOwnerUsers");
-
-                    b.Navigation("InventoryAuditReviewedByUsers");
-
                     b.Navigation("InverseKycReviewedByUser");
+
+                    b.Navigation("KycDocuments");
 
                     b.Navigation("LateReturns");
 
                     b.Navigation("LibrarianTasks");
-
-                    b.Navigation("MaintenanceRecords");
 
                     b.Navigation("Messages");
 
@@ -2840,7 +3060,7 @@ namespace DAL.Migrations
 
                     b.Navigation("ReferralReferrerUsers");
 
-                    b.Navigation("TechnicianProfile");
+                    b.Navigation("ReviewComplaints");
 
                     b.Navigation("Tools");
 
@@ -2858,8 +3078,6 @@ namespace DAL.Migrations
             modelBuilder.Entity("DAL.Models.Entities.Zone", b =>
                 {
                     b.Navigation("Broadcasts");
-
-                    b.Navigation("InventoryAudits");
 
                     b.Navigation("LibrarianTasks");
 

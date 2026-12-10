@@ -1,3 +1,4 @@
+// CHANGED: governance decisions (tool approve/reject, dispute, KYC, claim, suspension) now write audit log rows.
 using System.Security.Claims;
 using BLL.Interfaces;
 using DAL.Models.Entities;
@@ -15,9 +16,10 @@ public class LibraryController : Controller
     private readonly IReservationService _reservations;
     private readonly IZoneService _zones;
     private readonly IReviewService _reviews;
+    private readonly IAuditService _audit;
 
     public LibraryController(ILibrarianService librarian, IUserService users, IToolService tools,
-        IReservationService reservations, IZoneService zones, IReviewService reviews)
+        IReservationService reservations, IZoneService zones, IReviewService reviews, IAuditService audit)
     {
         _librarian = librarian;
         _users = users;
@@ -25,6 +27,7 @@ public class LibraryController : Controller
         _reservations = reservations;
         _zones = zones;
         _reviews = reviews;
+        _audit = audit;
     }
 
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -86,6 +89,8 @@ public class LibraryController : Controller
             return RedirectToAction(nameof(Disputes));
         }
         await _librarian.ResolveDisputeAsync(id, parsed, notes, refundAmount);
+        await _audit.LogAsync(CurrentUserId, "Resolve", "Dispute", id,
+            $"resolution={parsed}; refund={refundAmount?.ToString() ?? "none"}");
         TempData["Success"] = "Dispute resolved.";
         return RedirectToAction(nameof(DisputeDetails), new { id });
     }
@@ -104,6 +109,8 @@ public class LibraryController : Controller
     public async Task<IActionResult> ReviewClaim(int id, bool approve, string? notes, decimal? payout)
     {
         await _librarian.ReviewClaimAsync(id, approve, notes, payout);
+        await _audit.LogAsync(CurrentUserId, approve ? "Approve" : "Reject",
+            "Claim", id, $"payout={payout?.ToString() ?? "none"}");
         TempData["Success"] = "Claim reviewed.";
         return RedirectToAction(nameof(Claims));
     }
@@ -139,7 +146,12 @@ public class LibraryController : Controller
     {
         var err = await _users.SuspendUserAsync(userId, reason, description, days, CurrentUserId);
         if (err == "SELF") TempData["Error"] = "You cannot suspend yourself.";
-        else TempData["Success"] = "User suspended.";
+        else
+        {
+            await _audit.LogAsync(CurrentUserId, "Suspension", "User", userId,
+                $"reason={reason}; days={days?.ToString() ?? "indefinite"}");
+            TempData["Success"] = "User suspended.";
+        }
         return RedirectToAction(nameof(Blacklist));
     }
 
@@ -164,6 +176,8 @@ public class LibraryController : Controller
     public async Task<IActionResult> ApproveTool(int id)
     {
         await _tools.ApproveToolAsync(id);
+        await _audit.LogAsync(CurrentUserId, "Approve", "Tool", id,
+            "librarian approved tool listing");
         return RedirectToAction(nameof(Tools));
     }
 
@@ -171,6 +185,8 @@ public class LibraryController : Controller
     public async Task<IActionResult> RejectTool(int id)
     {
         await _tools.RejectToolAsync(id);
+        await _audit.LogAsync(CurrentUserId, "Reject", "Tool", id,
+            "librarian rejected tool listing");
         return RedirectToAction(nameof(Tools));
     }
 
@@ -188,6 +204,8 @@ public class LibraryController : Controller
     public async Task<IActionResult> ReviewKyc(int id, bool approve)
     {
         await _users.ReviewKycAsync(id, approve, CurrentUserId);
+        await _audit.LogAsync(CurrentUserId, approve ? "KycApprove" : "KycReject",
+            "User", id, approve ? "KYC approved" : "KYC rejected");
         return RedirectToAction(nameof(Users));
     }
 

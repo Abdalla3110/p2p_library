@@ -3,6 +3,7 @@ using DAL.Data;
 using DAL.Models.Entities;
 using BLL.ViewModels;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace BLL.Services;
@@ -10,14 +11,20 @@ namespace BLL.Services;
 public class UserService : IUserService
 {
     private readonly AppDbContext _db;
-    public UserService(AppDbContext db) => _db = db;
+    private readonly UserManager<User> _userManager;
+
+    public UserService(AppDbContext db, UserManager<User> userManager)
+    {
+        _db = db;
+        _userManager = userManager;
+    }
 
     public async Task<User?> GetProfileAsync(int userId) =>
-        await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.UserId == userId);
+        await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.Id == userId);
 
     public async Task<User?> GetPublicProfileAsync(int userId) =>
         await _db.Users.Include(u => u.Role).Include(u => u.Zone)
-            .FirstOrDefaultAsync(u => u.UserId == userId && u.IsActive);
+            .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
 
     public async Task<MemberDashboard> GetDashboardAsync(int userId)
     {
@@ -25,7 +32,7 @@ public class UserService : IUserService
         var activeStatuses = new[] { BookingStatusEnum.Pending, BookingStatusEnum.Approved, BookingStatusEnum.Paid, BookingStatusEnum.Active };
         return new MemberDashboard
         {
-            User = await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.UserId == userId),
+            User = await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.Id == userId),
             MyToolsCount = await _db.Tools.CountAsync(t => t.OwnerUserId == userId && t.IsActive),
             ActiveLoans = await _db.Bookings.CountAsync(b => b.BorrowerUserId == userId && activeStatuses.Contains(b.Status)),
             ActiveLends = await _db.Bookings.CountAsync(b => b.LenderUserId == userId && activeStatuses.Contains(b.Status)),
@@ -56,9 +63,11 @@ public class UserService : IUserService
     {
         var user = await _db.Users.FindAsync(userId);
         if (user is null) return (false, "NOT_FOUND");
-        if (!PasswordHasher.Verify(currentPassword, user.PasswordHash)) return (false, "WRONG_PASSWORD");
-        user.PasswordHash = PasswordHasher.Hash(newPassword);
-        await _db.SaveChangesAsync();
+        var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded)
+            return (false, result.Errors.Any(e => e.Code == "PasswordMismatch")
+                ? "WRONG_PASSWORD"
+                : string.Join(" ", result.Errors.Select(e => e.Description)));
         return (true, null);
     }
 
@@ -231,7 +240,7 @@ public class UserService : IUserService
             .Where(r => r.ReferrerUserId == userId).OrderByDescending(r => r.CreatedAt).ToListAsync();
 
     public async Task<decimal> GetWalletBalanceAsync(int userId) =>
-        await _db.Users.Where(u => u.UserId == userId).Select(u => u.WalletBalance).FirstOrDefaultAsync();
+        await _db.Users.Where(u => u.Id == userId).Select(u => u.WalletBalance).FirstOrDefaultAsync();
 
     public async Task<(List<Transaction> Transactions, decimal Balance)?> GetWalletAsync(int userId)
     {
@@ -260,7 +269,7 @@ public class UserService : IUserService
     public async Task<(bool Ok, string? Error, string? FilePath, string? ContentType)> GetKycImageAsync(
         int targetUserId, string type, int requesterUserId, bool requesterIsAdmin)
     {
-        var target = await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.UserId == targetUserId);
+        var target = await _db.Users.Include(u => u.Zone).FirstOrDefaultAsync(u => u.Id == targetUserId);
         if (target is null) return (false, "NOT_FOUND", null, null);
 
         var allowed = requesterIsAdmin ||
@@ -318,7 +327,7 @@ public class UserService : IUserService
         }
         _db.Notifications.Add(new Notification
         {
-            UserId = u.UserId, Type = "System",
+            UserId = u.Id, Type = "System",
             Title = approve ? "KYC verified" : "KYC rejected",
             Message = approve ? "Your identity verification was approved." : "Your identity verification was rejected. Contact support.",
             Priority = approve ? NotificationPriorityEnum.Normal : NotificationPriorityEnum.High, CreatedAt = DateTime.UtcNow,

@@ -205,7 +205,7 @@ public class LibrarianService : ILibrarianService
             lender.WalletBalance += payout;
             _db.Transactions.Add(new Transaction
             {
-                UserId = lender.UserId, BookingId = booking.BookingId,
+                UserId = lender.Id, BookingId = booking.BookingId,
                 Type = TransactionTypeEnum.Payout, Amount = payout, BalanceAfter = lender.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Rental payout — {booking.Tool?.Name} (booking #{booking.BookingId})",
@@ -217,7 +217,7 @@ public class LibrarianService : ILibrarianService
             borrower.WalletBalance += booking.DepositAmount;
             _db.Transactions.Add(new Transaction
             {
-                UserId = borrower.UserId, BookingId = booking.BookingId,
+                UserId = borrower.Id, BookingId = booking.BookingId,
                 Type = TransactionTypeEnum.EscrowRelease, Amount = booking.DepositAmount, BalanceAfter = borrower.WalletBalance,
                 Status = TransactionStatusEnum.Completed,
                 Description = $"Deposit returned — booking #{booking.BookingId}",
@@ -365,7 +365,7 @@ public class LibrarianService : ILibrarianService
                 claimant.WalletBalance += payout.Value;
                 _db.Transactions.Add(new Transaction
                 {
-                    UserId = claimant.UserId, BookingId = c.BookingId,
+                    UserId = claimant.Id, BookingId = c.BookingId,
                     Type = TransactionTypeEnum.Refund, Amount = payout.Value, Status = TransactionStatusEnum.Completed,
                     Description = $"Insurance payout — claim #{c.ClaimId}",
                     CreatedAt = now,
@@ -416,7 +416,7 @@ public class LibrarianService : ILibrarianService
             SentAt = DateTime.UtcNow,
             CreatedAt = DateTime.UtcNow,
         });
-        var targets = _db.Users.Where(u => u.IsActive && (!zoneId.HasValue || u.ZoneId == zoneId)).Select(u => u.UserId);
+        var targets = _db.Users.Where(u => u.IsActive && (!zoneId.HasValue || u.ZoneId == zoneId)).Select(u => u.Id);
         var notifPriority = Enum.TryParse<NotificationPriorityEnum>(priority, out var np) && np == NotificationPriorityEnum.Emergency
             ? NotificationPriorityEnum.Emergency : NotificationPriorityEnum.Normal;
         var now = DateTime.UtcNow;
@@ -493,7 +493,7 @@ public class LibrarianService : ILibrarianService
                     borrower.WalletBalance += rentalHeld;
                     _db.Transactions.Add(new Transaction
                     {
-                        UserId = borrower.UserId, BookingId = d.BookingId, Type = TransactionTypeEnum.Refund,
+                        UserId = borrower.Id, BookingId = d.BookingId, Type = TransactionTypeEnum.Refund,
                         Amount = rentalHeld, BalanceAfter = borrower.WalletBalance, Status = TransactionStatusEnum.Completed,
                         Description = $"Rental escrow refunded (dispute #{d.DisputeId})",
                         Reference = $"DSP-{d.DisputeId}", CreatedAt = now,
@@ -508,7 +508,7 @@ public class LibrarianService : ILibrarianService
                         lender.WalletBalance += rentalPayout;
                         _db.Transactions.Add(new Transaction
                         {
-                            UserId = lender.UserId, BookingId = d.BookingId, Type = TransactionTypeEnum.Payout,
+                            UserId = lender.Id, BookingId = d.BookingId, Type = TransactionTypeEnum.Payout,
                             Amount = rentalPayout, BalanceAfter = lender.WalletBalance, Status = TransactionStatusEnum.Completed,
                             Description = $"Rental escrow payout (dispute #{d.DisputeId})",
                             Reference = $"DSP-{d.DisputeId}", CreatedAt = now,

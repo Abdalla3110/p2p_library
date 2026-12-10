@@ -112,7 +112,7 @@ public class PenaltyService : IPenaltyService
                 borrower.WalletBalance -= remainder;
                 _db.Transactions.Add(new Transaction
                 {
-                    UserId = borrower.UserId, BookingId = b.BookingId, Type = TransactionTypeEnum.Fine,
+                    UserId = borrower.Id, BookingId = b.BookingId, Type = TransactionTypeEnum.Fine,
                     Amount = -remainder, BalanceAfter = borrower.WalletBalance, Status = TransactionStatusEnum.Completed,
                     Description = $"Late return fine (wallet) — booking #{b.BookingId} ({daysLate} days)",
                     Reference = $"LR-{b.BookingId}", CreatedAt = now,
@@ -123,19 +123,19 @@ public class PenaltyService : IPenaltyService
                 var debtDays = (await _db.PlatformSettings.FirstOrDefaultAsync())?.DebtDeadlineDays ?? 14;
                 _db.Debts.Add(new Debt
                 {
-                    UserId = borrower.UserId, BookingId = b.BookingId, Amount = remainder,
+                    UserId = borrower.Id, BookingId = b.BookingId, Amount = remainder,
                     Reason = DebtReasonEnum.Fine, Status = DebtStatusEnum.Active,
                     CreatedAt = now, DeadlineAt = now.AddDays(debtDays),
                 });
                 borrower.DebtBalance += remainder;
-                Notify(borrower.UserId, "Debt", "Fine converted to debt",
+                Notify(borrower.Id, "Debt", "Fine converted to debt",
                     $"{remainder:0.00} EGP of the late fine for booking #{b.BookingId} became a debt — pay within {debtDays} days.", now);
             }
         }
 
         _db.Transactions.Add(new Transaction
         {
-            UserId = borrower.UserId, BookingId = b.BookingId, Type = TransactionTypeEnum.Fine,
+            UserId = borrower.Id, BookingId = b.BookingId, Type = TransactionTypeEnum.Fine,
             Amount = -penalty, BalanceAfter = borrower.WalletBalance, Status = TransactionStatusEnum.Completed,
             Description = $"Late return fine — booking #{b.BookingId} ({daysLate} days)",
             Reference = $"LRF-{b.BookingId}", CreatedAt = now,

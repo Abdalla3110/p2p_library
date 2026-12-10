@@ -1,3 +1,4 @@
+// CHANGED: AddUser POST now writes an audit log row via IAuditService.
 using System.Security.Claims;
 using BLL.Interfaces;
 using DAL.Models.Entities;
@@ -14,12 +15,14 @@ public class AdminController : Controller
     private readonly IAdminService _admin;
     private readonly ICategoryService _categories;
     private readonly IZoneService _zones;
+    private readonly IAuditService _audit;
 
-    public AdminController(IAdminService admin, ICategoryService categories, IZoneService zones)
+    public AdminController(IAdminService admin, ICategoryService categories, IZoneService zones, IAuditService audit)
     {
         _admin = admin;
         _categories = categories;
         _zones = zones;
+        _audit = audit;
     }
 
     private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -86,7 +89,7 @@ public class AdminController : Controller
 
     private async Task LoadAddUserForm()
     {
-        ViewBag.Roles = new SelectList((await _admin.GetRolesPageAsync()).Roles, "RoleId", "Name");
+        ViewBag.Roles = new SelectList((await _admin.GetRolesPageAsync()).Roles, "Id", "Name");
         ViewBag.Zones = new SelectList(await _zones.GetAllAsync(), "ZoneId", "Name");
     }
 
@@ -100,16 +103,40 @@ public class AdminController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddUser(AdminUserFormViewModel m)
     {
-        if (!ModelState.IsValid || await _admin.EmailExistsAsync(m.Email))
+        if (!ModelState.IsValid)
         {
-            if (ModelState.IsValid)
-                ModelState.AddModelError("Email", "Email already registered.");
             await LoadAddUserForm();
             return View(m);
         }
 
-        var user = await _admin.CreateUserAsync(m);
-        TempData["Success"] = $"User {user.FullName} created.";
+        if (await _admin.EmailExistsAsync(m.Email))
+        {
+            ModelState.AddModelError("Email", "This email is already registered.");
+            await LoadAddUserForm();
+            return View(m);
+        }
+
+        if (await _admin.PhoneExistsAsync(m.Phone))
+        {
+            ModelState.AddModelError("Phone",
+                "This phone number is already registered to another account.");
+            await LoadAddUserForm();
+            return View(m);
+        }
+
+        var result = await _admin.CreateUserAsync(m);
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty,
+                result.Error ?? "Could not create the account.");
+            await LoadAddUserForm();
+            return View(m);
+        }
+
+        await _audit.LogAsync(CurrentUserId, "Create", "User",
+            result.User!.Id, $"admin created {result.User.Email} with role {m.RoleId}");
+
+        TempData["Success"] = $"User {result.User!.FullName} created.";
         return RedirectToAction(nameof(Users));
     }
 

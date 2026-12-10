@@ -1,3 +1,4 @@
+// CHANGED: RegisterViewModel Phone uses the Egyptian mobile regex so the public page shows the inline error.
 using System.ComponentModel.DataAnnotations;
 
 namespace BLL.ViewModels;
@@ -20,7 +21,8 @@ public class RegisterViewModel
     [Required, StringLength(200)]
     public string FullName { get; set; } = string.Empty;
 
-    [Phone]
+    [RegularExpression(@"^(?:\+?20|0020|0)?1[0125]\d{8}$",
+        ErrorMessage = "Enter a valid Egyptian mobile number, like 01012345678.")]
     public string? Phone { get; set; }
 
     [Required, EmailAddress]

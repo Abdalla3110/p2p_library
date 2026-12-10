@@ -773,7 +773,14 @@ public async Task<IActionResult> Send(Guid id, string body)
         if (!await _messages.IsParticipantAsync(id, CurrentUserId))
             return await _messages.ConversationExistsAsync(id) ? Forbid() : NotFound();
         if (string.IsNullOrWhiteSpace(body)) return RedirectToAction(nameof(Conversation), new { id });
-        await _messages.SendMessageAsync(id, CurrentUserId, User.Identity?.Name ?? "Member", body);
+        try
+        {
+            await _messages.SendMessageAsync(id, CurrentUserId, User.Identity?.Name ?? "Member", body);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
         return RedirectToAction(nameof(Conversation), new { id });
     }
 }

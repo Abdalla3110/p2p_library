@@ -91,6 +91,9 @@ public class MessageService : IMessageService
         var conv = await _db.Conversations.FindAsync(conversationId);
         if (conv is null) return;
 
+        if (senderId != conv.User1Id && senderId != conv.User2Id)
+            throw new UnauthorizedAccessException("Sender is not a participant in this conversation.");
+
         var msg = new Message
         {
             ConversationId = conversationId,

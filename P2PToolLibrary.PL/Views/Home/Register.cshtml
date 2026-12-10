@@ -11,6 +11,7 @@
     <style>
         body { background: linear-gradient(135deg, #0d6efd22, #6610f322); min-height: 100vh; padding: 2rem 0; }
         .auth-card { max-width: 520px; margin: auto; }
+        input.input-validation-error { border-color: #dc3545; }
     </style>
 </head>
 <body>
@@ -33,6 +34,7 @@
                         <div class="col-md-6 mb-3">
                             <label asp-for="Phone" class="form-label">Phone</label>
                             <input asp-for="Phone" class="form-control" type="tel" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="Email" class="form-label">Email</label>
@@ -44,6 +46,7 @@
                         <div class="col-md-6 mb-3">
                             <label asp-for="Password" class="form-label">Password</label>
                             <input asp-for="Password" class="form-control" type="password" required />
+                            <div class="form-text">At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</div>
                             <span asp-validation-for="Password" class="text-danger small"></span>
                         </div>
                         <div class="col-md-6 mb-3">

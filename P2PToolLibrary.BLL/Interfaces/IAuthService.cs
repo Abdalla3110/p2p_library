@@ -8,6 +8,9 @@ public class RegisterResult
     public bool Success { get; set; }
     public string? Error { get; set; }
     public bool ConfirmationEmailSent { get; set; }
+
+    /// <summary>Identity's password-policy messages, so they can be shown under the password field.</summary>
+    public List<string> PasswordErrors { get; set; } = new();
 }
 
 public interface IAuthService
